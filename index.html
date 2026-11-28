@@ -272,6 +272,23 @@ section{padding-block:88px}
 .dg-flag{background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--dg-green) 18%,transparent),transparent 55%),radial-gradient(120% 140% at 100% 100%,color-mix(in srgb,var(--dg-yellow) 12%,transparent),transparent 55%),var(--ink-2)}
 .dg-flag .rd-preview{box-shadow:0 18px 40px -26px color-mix(in srgb,var(--dg-yellow) 70%,transparent)}
 .dg-flag .rd-preview:hover{border-color:var(--dg-yellow)}.dg-flag .rd-go{color:var(--dg-yellow)}
+/* project frames: animated tracing border, cursor spotlight, project tab */
+@property --fa{syntax:'<angle>';inherits:false;initial-value:0deg}
+.flagship{position:relative;isolation:isolate;--acc:var(--sea);--acc2:var(--hibiscus);margin-bottom:64px;transition:box-shadow .4s,border-color .4s}
+.mlb-flag{--acc:var(--hibiscus);--acc2:var(--sea)}
+.dg-flag{--acc:var(--dg-yellow);--acc2:var(--dg-green)}
+.flagship::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2.5px;pointer-events:none;z-index:2;background:conic-gradient(from var(--fa),transparent 0deg 170deg,color-mix(in srgb,var(--acc) 35%,transparent) 230deg,var(--acc) 300deg,var(--acc2) 345deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:fspin 9s linear infinite paused;opacity:.85}
+.flagship.live::after{animation-play-state:running}
+.flagship:hover::after{animation-duration:4s;opacity:1}
+@keyframes fspin{to{--fa:360deg}}
+.flagship::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .4s;background:radial-gradient(520px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc) 13%,transparent),transparent 65%)}
+.flagship:hover::before{opacity:1}
+.flagship:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));box-shadow:0 30px 70px -40px color-mix(in srgb,var(--acc) 60%,transparent)}
+.proj-tab{position:absolute;top:-13px;left:26px;z-index:3;display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;font:600 .7rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acc);background:var(--ink);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:0 6px 18px -10px var(--acc)}
+.proj-tab i{width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.proj-tab em{font-style:normal;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.flagship::after{animation:none;background:linear-gradient(135deg,var(--acc),transparent 40%,transparent 60%,var(--acc2));opacity:.6}}
+@media (max-width:640px){.flagship{margin-bottom:48px}.proj-tab{left:16px}}
 .dg-flag .medallion{align-content:center}
 #rd-platform .medallion{align-content:start}
 #rd-platform .flagship-copy .layers{margin-top:8px}
@@ -806,6 +823,7 @@ body::after{content:"";position:fixed;inset:0;z-index:200;pointer-events:none;op
     </div>
 
     <article class="flagship reveal" id="rd-platform">
+      <span class="proj-tab" aria-hidden="true"><i></i><span data-l="en">Project 01</span><span data-l="es">Proyecto 01</span><em>/ 03</em></span>
       <div class="flagship-copy">
         <span class="status"><span data-l="en">Flagship · live: 6 official sources, end to end</span><span data-l="es">Proyecto principal · en vivo: 6 fuentes oficiales, de punta a punta</span></span>
         <h3>RD Economic &amp; Financial Intelligence Platform</h3>
@@ -846,6 +864,7 @@ body::after{content:"";position:fixed;inset:0;z-index:200;pointer-events:none;op
     </article>
 
     <article class="flagship mlb-flag reveal" id="mlb-platform">
+      <span class="proj-tab" aria-hidden="true"><i></i><span data-l="en">Project 02</span><span data-l="es">Proyecto 02</span><em>/ 03</em></span>
       <div class="flagship-copy">
         <span class="status"><span data-l="en">Live · refreshed every day from Databricks</span><span data-l="es">En vivo · se actualiza cada día desde Databricks</span></span>
         <h3>MLB Performance Intelligence Platform</h3>
@@ -875,6 +894,7 @@ body::after{content:"";position:fixed;inset:0;z-index:200;pointer-events:none;op
     </article>
 
     <article class="flagship dg-flag reveal" id="digesett-platform">
+      <span class="proj-tab" aria-hidden="true"><i></i><span data-l="en">Project 03</span><span data-l="es">Proyecto 03</span><em>/ 03</em></span>
       <div class="flagship-copy">
         <span class="status"><span data-l="en">Power BI + web report · every total reconciled with the source</span><span data-l="es">Power BI + reporte web · cada total conciliado con la fuente</span></span>
         <h3>Road Safety Intelligence · DIGESETT</h3>
@@ -1251,6 +1271,12 @@ body::after{content:"";position:fixed;inset:0;z-index:200;pointer-events:none;op
     $$('.reveal').forEach(el=>{if(el.getBoundingClientRect().top>innerHeight){el.classList.add('pending');ro.observe(el)}});
   }
 
+
+
+  /* project frames: run border animation only on screen, spotlight follows cursor */
+  const frames=$$('.flagship');
+  if('IntersectionObserver' in window){const fo=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('live',e.isIntersecting)),{threshold:.05});frames.forEach(f=>fo.observe(f))}
+  frames.forEach(f=>f.addEventListener('pointermove',e=>{const r=f.getBoundingClientRect();f.style.setProperty('--mx',(e.clientX-r.left)+'px');f.style.setProperty('--my',(e.clientY-r.top)+'px')}));
 
   /* RD video (YouTube, privacy-enhanced embed, loaded only on click) */
   const ytv=$('#ytv'),ytf=$('#ytvFrame');let ytLast=null;
