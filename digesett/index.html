@@ -225,12 +225,12 @@ footer a{color:var(--sub)}
       <div class="card"><h3>Mapa de calor: fallecimientos por año y mes</h3><div class="tw heat" id="r-heat"></div></div>
       <div class="card"><h3>Promedio de fallecimientos por mes del año</h3><div class="ch s" id="r-avg"></div></div>
     </div>
-    <div class="note">Fuente: DIGESETT · datos.gov.do · Fallecimientos 2016–2025 · Infracciones 2018–sep. 2026 · Elaboración propia</div>
+    <div class="note">Fuente: DIGESETT · datos.gov.do · Fallecimientos <span class="dyn-fr">2016–2025</span> · Infracciones <span class="dyn-ir">2018–sep. 2026</span> · Elaboración propia</div>
   </section>
   <section class="page" id="p-hallazgos">
     <div class="intro">
       <h2>Lo que muestran los datos</h2>
-      <p>Hallazgos calculados en vivo a partir de 13.3 millones de infracciones (ene 2018 – sep 2026), 18,785 fallecimientos (2016–2025), la población (Banco Mundial) y el parque vehicular (DGII). Cada tarjeta enlaza a la hoja donde se ve el detalle. Son descripciones, no relaciones de causa.</p>
+      <p>Hallazgos calculados en vivo a partir de <span class="dyn-it">13.3 millones</span> de infracciones (<span class="dyn-ip">ene 2018 – sep 2026</span>), <span class="dyn-ft">18,785</span> fallecimientos (<span class="dyn-fr">2016–2025</span>), la población (Banco Mundial) y el parque vehicular (DGII). Cada tarjeta enlaza a la hoja donde se ve el detalle. Son descripciones, no relaciones de causa.</p>
     </div>
     <div class="finds" id="h-cards"></div>
   </section>
@@ -241,7 +241,7 @@ footer a{color:var(--sub)}
       <div class="kpi"><div class="l">Fallecimientos por 10,000 vehículos</div><div class="v w" id="k-r2"></div><div class="s" id="k-r2s"></div></div>
       <div class="kpi"><div class="l">Infracciones por 1,000 vehículos</div><div class="v" id="k-r3"></div><div class="s" id="k-r3s"></div></div>
       <div class="kpi"><div class="l">Infracciones de alto riesgo (%)</div><div class="v" id="k-r4"></div><div class="s" id="k-r4s"></div></div>
-      <div class="kpi"><div class="l">Proyección de cierre 2026 (estimación)</div><div class="v w" id="k-r5"></div><div class="s" id="k-r5s"></div></div>
+      <div class="kpi"><div class="l">Proyección de cierre <span class="dyn-py">2026</span> (estimación)</div><div class="v w" id="k-r5"></div><div class="s" id="k-r5s"></div></div>
     </div>
     <div class="row" style="grid-template-columns:1fr 1fr">
       <div class="card"><h3>Tasas de fallecimientos por año</h3><div class="sub">Por 100,000 habitantes (eje izquierdo) y por 10,000 vehículos registrados (eje derecho)</div><div class="ch" id="r2-rates"></div></div>
@@ -251,7 +251,7 @@ footer a{color:var(--sub)}
       <div class="card"><h3>Gráfico de control (I) de fallecimientos mensuales</h3><div class="sub" id="r2-ctl-sub"></div><div class="ch l" id="r2-ctl"></div></div>
     </div>
     <div class="row" style="grid-template-columns:1fr 1fr 1fr">
-      <div class="card"><h3>Proyección del cierre de 2026</h3><div class="sub">Lo registrado hasta el último mes publicado y el rango estimado para el año completo</div><div class="ch s" id="r2-proj"></div></div>
+      <div class="card"><h3>Proyección del cierre de <span class="dyn-py">2026</span></h3><div class="sub">Lo registrado hasta el último mes publicado y el rango estimado para el año completo</div><div class="ch s" id="r2-proj"></div></div>
       <div class="card"><h3>Intensidad de fiscalización</h3><div class="sub">Infracciones registradas por cada 1,000 vehículos del parque</div><div class="ch s" id="r2-intens"></div></div>
       <div class="card"><h3>Índice estacional (100 = mes promedio)</h3><div class="sub">Infracciones 2018–2025 y fallecimientos 2016–2025</div><div class="ch s" id="r2-season"></div></div>
     </div>
@@ -427,7 +427,7 @@ const PAGES={
   'riesgo':{sub:'Tasas por habitante y por vehículo, control estadístico de los fallecimientos, proyección y composición de las infracciones',sl:[]},
   'calidad':{sub:'Cobertura, ceros, valores atípicos y metodología: qué tan confiable es cada cifra',sl:[]},
   'overview':{sub:'Infracciones de tránsito registradas en República Dominicana · Fuente: DIGESETT (datos.gov.do)',sl:['y','m','cat','type']},
-  'tendencias':{sub:'Evolución histórica 2018–2026 · variaciones calculadas sobre períodos comparables',sl:['y','cat','type','cmp']},
+  'tendencias':{sub:'Evolución histórica 2018–{LY} · variaciones calculadas sobre períodos comparables',sl:['y','cat','type','cmp']},
   'infracciones':{sub:'Ranking, concentración y evolución por tipo de infracción · categorías: clasificación propia del analista',sl:['y','cat','topn','metric']},
   'estacionalidad':{sub:'Patrones mensuales y estacionales · solo períodos con datos publicados',sl:['y','cat','type']},
   'seguridad-vial':{sub:'Fallecimientos por accidentes de tránsito 2016–2025 · total nacional mensual · sin relación causal implícita con las infracciones',sl:['y','m']}
@@ -936,13 +936,21 @@ const R={'hallazgos':pHallazgos,'riesgo':pRiesgo,'calidad':pCalidad,'overview':p
 function render(){
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+S.page));
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.p===S.page));
-  $('subtitle').textContent=PAGES[S.page].sub+'  ·  Proyecto independiente, no oficial';
+  $('subtitle').textContent=PAGES[S.page].sub.replace('{LY}',ENGINE.yOf(ENGINE.LAST))+'  ·  Proyecto independiente, no oficial';
   slicers();R[S.page]();requestAnimationFrame(()=>Object.values(charts).forEach(c=>c.resize()));
 }
 function route(){const h=location.hash.slice(1);const np=R[h]?h:'hallazgos';if(np!==S.page)SEL=null;S.page=np;render();}
 window.__state=S;window.__render=render;window.__sel=()=>SEL;
 const load=window.__DATA__?Promise.resolve(window.__DATA__):fetch('data.json').then(r=>r.json());
-load.then(D=>{ENGINE.load(D);RAW=D;$('loading').remove();window.addEventListener('hashchange',route);window.addEventListener('resize',()=>Object.values(charts).forEach(c=>c.resize()));route();
+function dynText(D){
+  const E=ENGINE,L=E.LAST,ly=E.yOf(L),lm=E.mOf(L),fy=D.d.map(r=>r[0]),f0=Math.min(...fy),f1=Math.max(...fy);
+  const it=D.v.reduce((a,r)=>a+r[2],0),ft=D.d.reduce((a,r)=>a+r[2],0),mes=MES[lm-1].toLowerCase();
+  const put=(c,t)=>document.querySelectorAll('.'+c).forEach(e=>e.textContent=t);
+  put('dyn-it',(it/1e6).toFixed(1)+' millones');put('dyn-ip',`ene ${D.y0} – ${mes} ${ly}`);put('dyn-ir',`${D.y0}–${mes}. ${ly}`);
+  put('dyn-ft',nf(ft));put('dyn-fr',`${f0}–${f1}`);put('dyn-py',String(ly));
+  const m=document.querySelector('meta[name=description]');if(m)m.content=`Reporte interactivo sobre ${(it/1e6).toFixed(1)} millones de infracciones de tránsito (${D.y0}–${ly}) y ${nf(ft)} fallecimientos viales (${f0}–${f1}) en República Dominicana, con datos abiertos de la DIGESETT. Proyecto independiente de Stanly Fernández.`;
+}
+load.then(D=>{ENGINE.load(D);RAW=D;dynText(D);$('loading').remove();window.addEventListener('hashchange',route);window.addEventListener('resize',()=>Object.values(charts).forEach(c=>c.resize()));route();
   window.__ready=true;
 }).catch(e=>{$('loading').textContent='No se pudieron cargar los datos: '+e.message;});
 })();
