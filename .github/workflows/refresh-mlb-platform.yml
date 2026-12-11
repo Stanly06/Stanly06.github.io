@@ -58,14 +58,23 @@ jobs:
           d = json.load(open("mlb_web_data.json", encoding="utf-8"))
           required = ["meta", "teams", "team_seasons", "batting", "pitching", "games", "countries", "quality"]
           missing = [k for k in required if not d.get(k)]
-          if missing: sys.exit(f"Export is missing sections: {missing}")
+          if missing: print(f"::error::Export is missing sections: {missing}"); sys.exit(1)
           gen = datetime.fromisoformat(d["meta"]["generated_at"].replace("Z", "+00:00"))
           age = (datetime.now(timezone.utc) - gen).days
           if len(d["games"]["rows"]) < 2000 or len(d["batting"]["rows"]) < 1000: sys.exit("Export looks incomplete; not publishing")
-          if age > 8: sys.exit(f"Export is {age} days old: the Databricks job did not run (in the off-season it runs weekly)")
+          now = datetime.now(timezone.utc)
+          off_season = (now.month, now.day) >= (11, 5) or (now.month, now.day) <= (3, 14)
+          if age > 8:
+              msg = f"Export is {age} days old: the Databricks job did not run"
+              if off_season and age <= 28:
+                  # No games in the off-season and the Free Edition quota can skip a weekly run:
+                  # keep the last good data online and warn instead of failing.
+                  print(f"::warning::{msg} (off-season, weekly schedule; Free Edition quota may have skipped a run)")
+              else:
+                  print(f"::error::{msg}"); sys.exit(1)
           failed = [r for r in d["quality"]["rows"] if r[d["quality"]["cols"].index("status")] == "FAIL"
                     and r[d["quality"]["cols"].index("severity")] == "CRITICAL"]
-          if failed: sys.exit(f"Critical data-quality failures in the export: {failed}")
+          if failed: print(f"::error::Critical data-quality failures in the export: {failed}"); sys.exit(1)
           print(f"OK: generated {d['meta']['generated_at']} · games through {d['meta']['last_game_date']} · "
                 f"{len(d['games']['rows'])} completed games · {len(d.get('schedule', {}).get('rows', []))} upcoming")
           PY
