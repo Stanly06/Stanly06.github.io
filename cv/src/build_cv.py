@@ -54,11 +54,14 @@ CV = {
           "Transformed wide Excel files in Power Query (unpivot, unpublished months vs real zeros) and mapped 145 raw violation names to 106 canonical types; designed a constellation star schema with two fact tables and a shared date dimension.",
           "Wrote 60 DAX measures that compare only equivalent periods (2026 YoY −17.2% instead of a misleading −36.2%) and validated every yearly total and 56 measures against an independent Python calculation.",
           "Documented the BRD, business questions and insights (e.g., no-helmet violations = 27.2% of the total; Top 10 types = 74.8%), data dictionary and DAX catalog; versioned as PBIP in Git."]),
+        ("Netflix Content Intelligence","Power BI, DAX, Power Query, Star Schema, Python","2026",
+          ("Interactive report: stanly06.github.io/netflix","https://stanly06.github.io/netflix/"),[
+          "Modeled 7,787 Netflix titles into a star schema with 4 bridge tables for multi-value fields (country, genre, director, cast), so country and genre counts are not inflated by combined text values.",
+          "Built a 2-page Power BI report versioned as PBIP (TMDL + PBIR) with 29 DAX measures, a choropleth map, a weekday × month heatmap and Top 10 rankings, plus a web version where every chart cross-filters the rest.",
+          "Surfaced findings such as 29% of titles added on a Friday (nearly double Thursday) and India at 92% movies vs South Korea at 74% series."]),
         ("SQL Analytics: Music Store and Netflix Catalog","PostgreSQL","",("github.com/Stanly06","https://github.com/Stanly06"),[
           "Answered 11 business questions on an 11-table music store database using JOINs, subqueries, CTEs, ROW_NUMBER() and recursive CTEs.",
-          "Answered 15 business questions on 8,800+ Netflix titles using CTEs, RANK() and string functions (STRING_TO_ARRAY, UNNEST, SPLIT_PART)."]),
-        ("Power BI Dashboards: Video Game Sales and Infant Mortality","Power BI, DAX, Power Query","",("github.com/Stanly06","https://github.com/Stanly06"),[
-          "Built interactive reports with KPI cards, stacked charts, maps, scatter plots and slicers, using Power Query segmentation and DAX measures to compare regions, platforms and countries."])],
+          "Answered 15 business questions on 8,800+ Netflix titles using CTEs, RANK() and string functions (STRING_TO_ARRAY, UNNEST, SPLIT_PART)."])],
   edu=["MBA + Master's in Big Data & Business Intelligence | ENEB, European Business School of Barcelona (Universidad Isabel I) | Jun 2023 – Jun 2026",
        "B.S. Industrial Engineering | Universidad Autónoma de Santo Domingo (UASD) | 2014 – 2021"],
   certs=["Google Business Intelligence and Google Data Analytics Professional Certificates – Google / Coursera",
@@ -112,10 +115,13 @@ CV = {
           "Transformé Excel anchos en Power Query (despivoteo; meses no publicados vs ceros reales), mapeé 145 nombres a 106 tipos canónicos y diseñé un modelo estrella de constelación (2 tablas de hechos, 1 dimensión de fechas).",
           "Escribí 60 medidas DAX que comparan solo periodos equivalentes (2026: −17.2%, no un engañoso −36.2%) y validé cada total anual y 56 medidas con Python.",
           "Documenté el BRD, las preguntas de negocio e insights (no usar casco = 27.2% del total; Top 10 = 74.8%), el diccionario de datos y el catálogo DAX; versionado como PBIP en Git."]),
+        ("Netflix Content Intelligence","Power BI, DAX, Power Query, Modelo Estrella, Python","2026",
+          ("Reporte interactivo: stanly06.github.io/netflix","https://stanly06.github.io/netflix/"),[
+          "Modelé 7,787 títulos de Netflix en un modelo estrella con 4 tablas puente para los campos con varios valores (país, género, director y reparto), evitando conteos inflados por textos combinados.",
+          "Construí un reporte de Power BI de 2 páginas versionado como PBIP (TMDL + PBIR) con 29 medidas DAX, mapa coroplético, mapa de calor día × mes y rankings Top 10, más una versión web donde cada gráfico filtra a los demás.",
+          "Identifiqué hallazgos como que el 29% de los títulos llega un viernes (casi el doble que el jueves) y que India es 92% películas frente al 74% de series de Corea del Sur."]),
         ("Análisis SQL: Tienda de Música y Catálogo de Netflix","PostgreSQL","",("github.com/Stanly06","https://github.com/Stanly06"),[
-          "Respondí 11 preguntas de negocio sobre una base de datos de 11 tablas (JOINs, subconsultas, ROW_NUMBER(), CTEs recursivos) y 15 sobre más de 8,800 títulos de Netflix (CTEs, RANK() y funciones de texto)."]),
-        ("Dashboards en Power BI: Ventas de Videojuegos y Mortalidad Infantil","Power BI, DAX, Power Query","",("github.com/Stanly06","https://github.com/Stanly06"),[
-          "Construí reportes interactivos con tarjetas de KPI, gráficos, mapas y segmentadores, con Power Query y medidas DAX para comparar regiones, plataformas y países."])],
+          "Respondí 11 preguntas de negocio sobre una base de datos de 11 tablas (JOINs, subconsultas, ROW_NUMBER(), CTEs recursivos) y 15 sobre más de 8,800 títulos de Netflix (CTEs, RANK() y funciones de texto)."])],
   edu=["MBA + Máster en Big Data y Business Intelligence | ENEB, Escuela de Negocios Europea de Barcelona (Universidad Isabel I) | Jun 2023 – Jun 2026",
        "Ingeniería Industrial | Universidad Autónoma de Santo Domingo (UASD) | 2014 – 2021"],
   certs=["Google Business Intelligence y Google Data Analytics Professional Certificates – Google / Coursera",
