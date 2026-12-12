@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Netflix Content Intelligence · Stanly Fernández</title>
+<meta name="description" content="Dashboard interactivo del catálogo de Netflix: 7,787 títulos, filtros cruzados entre todos los gráficos.">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="data.js"></script>
+<script src="world.js"></script>
+<style>
+  :root{--bg:#141414;--card:#1f1f1f;--edge:#2b2b2b;--red:#e50914;--dred:#831010;--txt:#f5f5f1;--mut:#a3a3a3;--grey:#5a5a5a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:1600px;margin:0 auto;padding:18px 20px 28px}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between}
+  .brand{border-left:6px solid var(--red);padding-left:12px}
+  .brand h1{margin:0;font-size:26px;letter-spacing:.2px}
+  .brand p{margin:2px 0 0;color:var(--mut);font-size:13px}
+  .tabs{display:flex;gap:8px}
+  .tab{background:var(--card);border:1px solid var(--edge);color:var(--txt);padding:9px 18px;border-radius:20px;cursor:pointer;font-size:14px}
+  .tab.on{background:var(--red);border-color:var(--red)}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 4px}
+  .seg{display:inline-flex;background:var(--card);border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+  .seg button{background:none;border:0;color:var(--mut);padding:8px 14px;cursor:pointer;font-size:13px}
+  .seg button.on{background:#333;color:var(--txt)}
+  select{background:var(--card);color:var(--txt);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;font-size:13px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+  .chip{background:rgba(229,9,20,.15);border:1px solid var(--red);color:var(--txt);border-radius:14px;padding:4px 10px;font-size:12px;cursor:pointer}
+  .chip:hover{background:var(--red)}
+  .clear{background:none;border:1px solid var(--edge);color:var(--mut);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px}
+  .clear:hover{color:var(--txt);border-color:var(--txt)}
+  .hint{color:var(--mut);font-size:12px}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:14px 0}
+  .kpi{background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:14px 10px;text-align:center}
+  .kpi .l{color:var(--red);font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+  .kpi .v{font-size:32px;font-weight:700;margin:6px 0 2px}
+  .kpi .s{color:var(--mut);font-size:12px}
+  .grid{display:grid;gap:12px}
+  .g1{grid-template-columns:1fr 2fr 1.15fr}
+  .g2{grid-template-columns:1.5fr 1.4fr 1fr}
+  .g3{grid-template-columns:1.3fr 1.1fr 1fr}
+  .g4{grid-template-columns:1fr 1fr 1.3fr}
+  .card{background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:14px 14px 8px;min-width:0}
+  .card h3{margin:0;font-size:15px}
+  .card .sub{color:var(--mut);font-size:12px;margin-top:3px}
+  .ch{height:300px;width:100%}
+  .ins{display:flex;flex-direction:column;gap:14px;padding-top:12px}
+  .ins b{display:block;color:var(--red);font-size:28px;line-height:1}
+  .ins span{font-size:13px;color:#ddd;line-height:1.4}
+  .tbl{height:300px;overflow:auto;margin-top:8px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{position:sticky;top:0;background:var(--card);color:var(--mut);text-align:left;font-weight:600;padding:6px;border-bottom:1px solid var(--edge)}
+  td{padding:6px;border-bottom:1px solid #262626}
+  td:nth-child(n+2){white-space:nowrap}
+  input[type=search]{width:100%;background:#181818;border:1px solid var(--edge);color:var(--txt);border-radius:8px;padding:7px 10px;margin-top:8px}
+  footer{color:var(--mut);font-size:12px;margin-top:16px;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between}
+  footer a{color:var(--txt)}
+  .page{display:none}.page.on{display:block}
+  @media (max-width:1100px){.g1,.g2,.g3,.g4{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi .v{font-size:26px}.brand h1{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Netflix Content Intelligence</h1>
+      <p>7,787 títulos añadidos hasta el 16-01-2021 · Haz clic en cualquier gráfico para filtrar todo el reporte</p>
+    </div>
+    <nav class="tabs">
+      <button class="tab on" data-p="p1">Resumen</button>
+      <button class="tab" data-p="p2">Contenido y talento</button>
+    </nav>
+  </header>
+
+  <div class="bar">
+    <div class="seg" id="segType">
+      <button data-v="" class="on">Todos</button><button data-v="0">Películas</button><button data-v="1">Series</button>
+    </div>
+    <select id="selAud" aria-label="Público"><option value="">Todo público</option></select>
+    <div class="chips" id="chips"></div>
+    <button class="clear" id="clear">Limpiar filtros</button>
+  </div>
+
+  <!-- ===== Página 1 ===== -->
+  <section class="page on" id="p1">
+    <div class="kpis" id="k1"></div>
+    <div class="grid g1">
+      <div class="card"><h3>Títulos por clasificación</h3><div class="sub">Rojo = público adulto</div><div class="ch" id="cRating"></div></div>
+      <div class="card"><h3>Títulos por país productor</h3><div class="sub">Clic en un país para filtrar · escala logarítmica</div><div class="ch" id="cMap"></div></div>
+      <div class="card"><h3>Películas vs Series</h3><div class="sub">Clic en un segmento</div><div class="ch" id="cDonut"></div></div>
+    </div>
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card"><h3>¿Cuándo llegan los títulos?</h3><div class="sub">Día de la semana × mes en que se añadieron · clic en una celda</div><div class="ch" id="cHeat"></div></div>
+      <div class="card"><h3>Títulos añadidos por año</h3><div class="sub">Clic en un año</div><div class="ch" id="cYear"></div></div>
+      <div class="card"><h3>Hallazgos clave</h3><div class="sub">Se recalculan con tus filtros</div><div class="ins" id="ins1"></div></div>
+    </div>
+  </section>
+
+  <!-- ===== Página 2 ===== -->
+  <section class="page" id="p2">
+    <div class="kpis" id="k2"></div>
+    <div class="grid g3">
+      <div class="card"><h3>Top 10 géneros</h3><div class="sub">Clic en un género</div><div class="ch" id="cGenre"></div></div>
+      <div class="card"><h3>Duración de las películas</h3><div class="sub">Minutos, en tramos de 10</div><div class="ch" id="cDur"></div></div>
+      <div class="card"><h3>Títulos por año de estreno</h3><div class="sub">Desde 1940</div><div class="ch" id="cRel"></div></div>
+    </div>
+    <div class="grid g4" style="margin-top:12px">
+      <div class="card"><h3>Top 10 directores</h3><div class="sub">Clic en un nombre</div><div class="ch" id="cDir"></div></div>
+      <div class="card"><h3>Top 10 actores</h3><div class="sub">Clic en un nombre</div><div class="ch" id="cAct"></div></div>
+      <div class="card"><h3>Títulos</h3><div class="sub" id="tblSub"></div>
+        <input type="search" id="q" placeholder="Buscar título…">
+        <div class="tbl"><table><thead><tr><th>Título</th><th>Tipo</th><th>Estreno</th><th>Añadido</th><th>Clasif.</th></tr></thead><tbody id="tb"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Fuente: Netflix Movies and TV Shows (Kaggle, vía TidyTuesday 2021-04-20). Proyecto de portafolio independiente, no afiliado a Netflix.</span>
+    <span>Hecho por <a href="https://github.com/Stanly06/netflix-content-intelligence-powerbi">Stanly Fernández</a></span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  const RED = "#e50914", DRED = "#831010", TXT = "#f5f5f1", MUT = "#a3a3a3", GREY = "#5a5a5a", EDGE = "#2b2b2b", CARD = "#1f1f1f";
+  const N = window.NF, C = N.cols;
+  const ix = Object.fromEntries(C.map((c, i) => [c, i]));
+  const WD = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+  const MO = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+  const ADULT = new Set(["TV-MA", "R", "NC-17"]);
+  const US = N.country.indexOf("United States"), UNK = N.country.indexOf("Desconocido");
+
+  // ---------- filas con campos derivados ----------
+  const R = N.rows.map(r => {
+    const o = { title: r[ix.title], type: r[ix.type], rating: r[ix.rating], aud: r[ix.aud], ry: r[ix.ry], min: r[ix.min],
+      seasons: r[ix.seasons], c: r[ix.c], g: r[ix.g], d: r[ix.d], a: r[ix.a], date: r[ix.date] };
+    if (o.date) {
+      o.yr = Math.floor(o.date / 10000); o.mo = Math.floor(o.date / 100) % 100; o.dy = o.date % 100;
+      o.wd = (new Date(Date.UTC(o.yr, o.mo - 1, o.dy)).getUTCDay() + 6) % 7;
+    }
+    return o;
+  });
+
+  // ---------- estado de filtros ----------
+  // cada filtro: {key, test(row), label}
+  const F = {};
+  const has = (arr, v) => arr.indexOf(v) >= 0;
+  const DEF = {
+    type:    v => ({ test: r => r.type === v, label: v === 0 ? "Películas" : "Series" }),
+    aud:     v => ({ test: r => r.aud === v, label: N.aud[v] }),
+    rating:  v => ({ test: r => r.rating === v, label: "Clasif.: " + N.ratings[v] }),
+    country: v => ({ test: r => has(r.c, v), label: "País: " + N.country[v] }),
+    cell:    v => ({ test: r => r.wd === v[0] && r.mo === v[1], label: WD[v[0]] + " · " + MO[v[1] - 1] }),
+    year:    v => ({ test: r => r.yr === v, label: "Añadido en " + v }),
+    genre:   v => ({ test: r => has(r.g, v), label: "Género: " + N.genre[v] }),
+    dur:     v => ({ test: r => r.min != null && (v === 200 ? r.min >= 200 : Math.floor(r.min / 10) * 10 === v), label: v === 200 ? "200+ min" : v + "–" + (v + 9) + " min" }),
+    ry:      v => ({ test: r => r.ry === v, label: "Estreno " + v }),
+    director:v => ({ test: r => has(r.d, v), label: "Director: " + N.director[v] }),
+    actor:   v => ({ test: r => has(r.a, v), label: "Actor: " + N.actor[v] }),
+  };
+  function toggle(key, v) {
+    const same = F[key] && JSON.stringify(F[key].v) === JSON.stringify(v);
+    if (same) delete F[key]; else F[key] = Object.assign({ v }, DEF[key](v));
+    if (key === "type") syncSeg();
+    if (key === "aud") document.getElementById("selAud").value = F.aud ? F.aud.v : "";
+    render();
+  }
+  const rowsExcept = (...skip) => R.filter(r => Object.keys(F).every(k => skip.includes(k) || F[k].test(r)));
+  const sel = k => (F[k] ? F[k].v : null);
+
+  // ---------- utilidades ----------
+  const fmt = n => n.toLocaleString("en-US");
+  const pct = x => (isFinite(x) ? Math.round(x * 100) : 0) + "%";
+  const countBy = (rows, fn) => { const m = new Map(); rows.forEach(r => [].concat(fn(r)).forEach(k => { if (k != null) m.set(k, (m.get(k) || 0) + 1); })); return m; };
+  const top = (m, n) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+  const base = { backgroundColor: "transparent", textStyle: { color: MUT, fontFamily: "Segoe UI, system-ui, sans-serif" },
+    tooltip: { backgroundColor: "#262626", borderColor: "#3a3a3a", textStyle: { color: TXT } } };
+  const charts = {};
+  const mk = id => { const c = echarts.init(document.getElementById(id), null, { renderer: "canvas" }); charts[id] = c; return c; };
+  echarts.registerMap("world", window.WORLD);
+
+  function hbar(id, entries, key, labelFn, colorFn) {
+    const cur = sel(key);
+    const items = entries.slice().reverse();
+    charts[id].setOption(Object.assign({}, base, {
+      grid: { left: 8, right: 46, top: 8, bottom: 8, containLabel: true },
+      xAxis: { type: "value", show: false },
+      yAxis: { type: "category", data: items.map(e => labelFn(e[0])), axisLine: { show: false }, axisTick: { show: false },
+        axisLabel: { color: "#cfcfcf", fontSize: 11, width: 150, overflow: "truncate" } },
+      tooltip: Object.assign({}, base.tooltip, { trigger: "item", formatter: p => p.name + ": <b>" + fmt(p.value) + "</b>" }),
+      series: [{ type: "bar", barWidth: "62%", data: items.map(e => ({ value: e[1], id: e[0],
+        itemStyle: { color: colorFn ? colorFn(e[0]) : RED, opacity: cur == null || cur === e[0] ? 1 : 0.25, borderRadius: [0, 3, 3, 0] } })),
+        label: { show: true, position: "right", color: TXT, fontSize: 11, formatter: p => fmt(p.value) } }]
+    }), true);
+    charts[id]._items = items.map(e => e[0]);
+  }
+
+  // ---------- KPIs ----------
+  function kpis(el, list) {
+    const box = document.getElementById(el); box.textContent = "";
+    list.forEach(([l, v, s]) => {
+      const d = document.createElement("div"); d.className = "kpi";
+      [["l", l], ["v", v], ["s", s]].forEach(([c, t]) => { const e = document.createElement("div"); e.className = c; e.textContent = t; d.appendChild(e); });
+      box.appendChild(d);
+    });
+  }
+  const uniq = (rows, f) => { const s = new Set(); rows.forEach(r => f(r).forEach(x => s.add(x))); return s; };
+
+  // ---------- render ----------
+  function render() {
+    const all = rowsExcept();
+    const n = all.length, mov = all.filter(r => r.type === 0), ser = all.filter(r => r.type === 1);
+    const ctry = uniq(all, r => r.c); ctry.delete(UNK);
+
+    kpis("k1", [
+      ["Títulos", fmt(n), n === R.length ? "en el catálogo" : "con los filtros"],
+      ["Películas", fmt(mov.length), pct(mov.length / n) + " del total"],
+      ["Series", fmt(ser.length), pct(ser.length / n) + " del total"],
+      ["Países", fmt(ctry.size), "productores"],
+      ["Géneros", fmt(uniq(all, r => r.g).size), "categorías"],
+      ["Directores", fmt(uniq(all, r => r.d).size), "distintos"],
+    ]);
+    const mins = mov.filter(r => r.min != null), avgMin = mins.reduce((s, r) => s + r.min, 0) / mins.length;
+    const seas = ser.filter(r => r.seasons != null);
+    const ytn = all.filter(r => r.yr != null && r.yr >= r.ry);
+    kpis("k2", [
+      ["Duración media", mins.length ? Math.round(avgMin) + " min" : "–", "por película"],
+      ["Películas +2 h", mins.length ? pct(mins.filter(r => r.min > 120).length / mins.length) : "–", fmt(mins.filter(r => r.min > 120).length) + " títulos"],
+      ["Temporadas", seas.length ? (seas.reduce((s, r) => s + r.seasons, 0) / seas.length).toFixed(1) : "–", "promedio por serie"],
+      ["1 temporada", seas.length ? pct(seas.filter(r => r.seasons === 1).length / seas.length) : "–", "de las series"],
+      ["Actores", fmt(uniq(all, r => r.a).size), "en el reparto"],
+      ["Llega a Netflix", ytn.length ? (ytn.reduce((s, r) => s + (r.yr - r.ry), 0) / ytn.length).toFixed(1) + " años" : "–", "después del estreno"],
+    ]);
+
+    // Clasificación
+    hbar("cRating", top(countBy(rowsExcept("rating"), r => r.rating), 10), "rating", v => N.ratings[v],
+      v => (ADULT.has(N.ratings[v]) ? RED : GREY));
+
+    // Mapa
+    const cm = countBy(rowsExcept("country"), r => r.c); cm.delete(UNK);
+    const mx = Math.max(1, ...cm.values()), selC = sel("country");
+    charts.cMap.setOption(Object.assign({}, base, {
+      tooltip: Object.assign({}, base.tooltip, { trigger: "item", formatter: p => p.name + ": <b>" + (p.value > 0 ? fmt(Math.round(Math.pow(10, p.value))) : 0) + "</b> títulos" }),
+      visualMap: { type: "continuous", min: 0, max: Math.log10(mx), show: true, orient: "horizontal", right: 8, bottom: 0, itemWidth: 10, itemHeight: 110,
+        text: [fmt(mx), "1"], textStyle: { color: MUT, fontSize: 10 }, calculable: false,
+        inRange: { color: ["#3a1416", "#6b0c10", "#b20710", "#e50914", "#ff8a8a"] } },
+      series: [{ type: "map", map: "world", roam: true, zoom: 1.15, top: 6, bottom: 20, selectedMode: false,
+        itemStyle: { areaColor: "#2e2e2e", borderColor: CARD, borderWidth: 0.4 },
+        emphasis: { label: { show: false }, itemStyle: { areaColor: "#ffd1d1" } },
+        data: [...cm.entries()].map(([k, v]) => ({ name: N.country[k], value: Math.log10(v) + 0.0001,
+          itemStyle: selC == null || selC === k ? {} : { opacity: 0.35 } })) }]
+    }), true);
+
+    // Dona
+    const tm = countBy(rowsExcept("type"), r => r.type), selT = sel("type");
+    const tot = (tm.get(0) || 0) + (tm.get(1) || 0);
+    charts.cDonut.setOption(Object.assign({}, base, {
+      tooltip: Object.assign({}, base.tooltip, { trigger: "item", formatter: p => p.name + ": <b>" + fmt(p.value) + "</b> (" + p.percent + "%)" }),
+      legend: { bottom: 0, textStyle: { color: TXT }, icon: "circle" },
+      title: { text: fmt(tot), subtext: "títulos", left: "center", top: "37%", textStyle: { color: TXT, fontSize: 26, fontWeight: 700 }, subtextStyle: { color: MUT } },
+      series: [{ type: "pie", radius: ["58%", "80%"], center: ["50%", "46%"], label: { show: true, color: TXT, formatter: "{d}%" },
+        itemStyle: { borderColor: CARD, borderWidth: 3 },
+        data: [{ name: "Películas", value: tm.get(0) || 0, id: 0, itemStyle: { color: RED, opacity: selT == null || selT === 0 ? 1 : .3 } },
+               { name: "Series", value: tm.get(1) || 0, id: 1, itemStyle: { color: GREY, opacity: selT == null || selT === 1 ? 1 : .3 } }] }]
+    }), true);
+
+    // Mapa de calor
+    const hr = rowsExcept("cell").filter(r => r.wd != null), hm = new Map();
+    hr.forEach(r => { const k = r.wd + "|" + r.mo; hm.set(k, (hm.get(k) || 0) + 1); });
+    const cell = sel("cell"), hdata = [];
+    for (let w = 0; w < 7; w++) for (let m = 1; m <= 12; m++) {
+      const v = hm.get(w + "|" + m) || 0;
+      hdata.push({ value: [m - 1, w, v], itemStyle: cell && !(cell[0] === w && cell[1] === m) ? { opacity: .3 } : {} });
+    }
+    charts.cHeat.setOption(Object.assign({}, base, {
+      grid: { left: 40, right: 8, top: 6, bottom: 26 },
+      tooltip: Object.assign({}, base.tooltip, { formatter: p => WD[p.value[1]] + " · " + MO[p.value[0]] + ": <b>" + fmt(p.value[2]) + "</b>" }),
+      xAxis: { type: "category", data: MO, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: MUT, fontSize: 11 } },
+      yAxis: { type: "category", data: WD, inverse: true, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: "#cfcfcf" } },
+      visualMap: { show: false, min: 0, max: Math.max(1, ...hdata.map(d => d.value[2])), inRange: { color: ["#2a1a1a", "#5c0a0e", "#b20710", "#e50914", "#ff9b9b"] } },
+      series: [{ type: "heatmap", data: hdata, label: { show: true, color: TXT, fontSize: 10 },
+        itemStyle: { borderColor: CARD, borderWidth: 2 }, emphasis: { itemStyle: { borderColor: TXT, borderWidth: 1 } } }]
+    }), true);
+
+    // Añadidos por año
+    const ym = countBy(rowsExcept("year"), r => r.yr), ys = [], selY = sel("year");
+    for (let y = 2008; y <= 2021; y++) ys.push(y);
+    charts.cYear.setOption(Object.assign({}, base, {
+      grid: { left: 40, right: 10, top: 20, bottom: 26 },
+      tooltip: Object.assign({}, base.tooltip, { trigger: "item", formatter: p => p.name + ": <b>" + fmt(p.value) + "</b>" + (p.name === "2021" ? "<br>(solo hasta 16-ene)" : "") }),
+      xAxis: { type: "category", data: ys.map(String), axisLabel: { color: MUT, fontSize: 10 }, axisLine: { lineStyle: { color: EDGE } }, axisTick: { show: false } },
+      yAxis: { type: "value", splitLine: { lineStyle: { color: "#2a2a2a" } }, axisLabel: { color: MUT, fontSize: 10 } },
+      series: [{ type: "bar", barWidth: "60%", data: ys.map(y => ({ value: ym.get(y) || 0,
+        itemStyle: { color: y === 2021 ? GREY : RED, opacity: selY == null || selY === y ? 1 : .25, borderRadius: [3, 3, 0, 0] } })),
+        label: { show: true, position: "top", color: TXT, fontSize: 10, formatter: p => (p.value >= 50 ? fmt(p.value) : "") } }]
+    }), true);
+
+    // Hallazgos dinámicos
+    const dated = all.filter(r => r.wd != null);
+    const wdc = [0, 0, 0, 0, 0, 0, 0]; dated.forEach(r => wdc[r.wd]++);
+    const bestWd = wdc.indexOf(Math.max(...wdc));
+    const second = wdc.slice().sort((a, b) => b - a)[1];
+    const known = all.filter(r => r.c.length && !(r.c.length === 1 && r.c[0] === UNK));
+    const nonUS = known.filter(r => !has(r.c, US)).length;
+    const topC = top(countBy(all, r => r.c.filter(c => c !== UNK)), 1)[0];
+    const ins = [];
+    if (dated.length) ins.push([pct(wdc[bestWd] / dated.length), "de los títulos llega un " + ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"][bestWd] +
+      " (" + fmt(wdc[bestWd]) + ")" + (second ? ", " + (wdc[bestWd] / second).toFixed(1) + " veces el segundo día." : ".")]);
+    if (dated.length) ins.push([pct(dated.filter(r => r.dy === 1).length / dated.length), "se añade el día 1 del mes."]);
+    if (known.length) ins.push([pct(nonUS / known.length), "de los títulos con país conocido no es de EE. UU." + (topC ? " País líder: " + N.country[topC[0]] + " (" + fmt(topC[1]) + ")." : "")]);
+    const box = document.getElementById("ins1"); box.textContent = "";
+    if (!n) { const s = document.createElement("span"); s.textContent = "No hay títulos con esta combinación de filtros."; box.appendChild(s); }
+    ins.forEach(([b, t]) => { const d = document.createElement("div"), bb = document.createElement("b"), sp = document.createElement("span");
+      bb.textContent = b; sp.textContent = t; d.append(bb, sp); box.appendChild(d); });
+
+    // Página 2
+    hbar("cGenre", top(countBy(rowsExcept("genre"), r => r.g), 10), "genre", v => N.genre[v]);
+    const dm = countBy(rowsExcept("dur").filter(r => r.min != null), r => Math.min(Math.floor(r.min / 10) * 10, 200));
+    const bins = []; for (let b = 0; b <= 200; b += 10) bins.push(b); const selD = sel("dur");
+    charts.cDur.setOption(Object.assign({}, base, {
+      grid: { left: 40, right: 10, top: 14, bottom: 26 },
+      tooltip: Object.assign({}, base.tooltip, { trigger: "item", formatter: p => p.name + " min: <b>" + fmt(p.value) + "</b>" }),
+      xAxis: { type: "category", data: bins.map(b => b === 200 ? "200+" : String(b)), axisLabel: { color: MUT, fontSize: 10 }, axisTick: { show: false }, axisLine: { lineStyle: { color: EDGE } } },
+      yAxis: { type: "value", splitLine: { lineStyle: { color: "#2a2a2a" } }, axisLabel: { color: MUT, fontSize: 10 } },
+      series: [{ type: "bar", barCategoryGap: "8%", data: bins.map(b => ({ value: dm.get(b) || 0, itemStyle: { color: RED, opacity: selD == null || selD === b ? 1 : .25 } })) }]
+    }), true);
+    const rm = countBy(rowsExcept("ry").filter(r => r.ry >= 1940), r => r.ry), selR = sel("ry");
+    const rys = []; for (let y = 1940; y <= 2021; y++) rys.push(y);
+    const relRows = rowsExcept("ry");
+    const rmM = countBy(relRows.filter(r => r.type === 0 && r.ry >= 1940), r => r.ry), rmS = countBy(relRows.filter(r => r.type === 1 && r.ry >= 1940), r => r.ry);
+    charts.cRel.setOption(Object.assign({}, base, {
+      grid: { left: 40, right: 10, top: 30, bottom: 26 },
+      legend: { top: 0, textStyle: { color: TXT }, data: ["Películas", "Series"] },
+      tooltip: Object.assign({}, base.tooltip, { trigger: "axis" }),
+      xAxis: { type: "category", data: rys.map(String), boundaryGap: false, axisLabel: { color: MUT, fontSize: 10, interval: 9 }, axisLine: { lineStyle: { color: EDGE } } },
+      yAxis: { type: "value", splitLine: { lineStyle: { color: "#2a2a2a" } }, axisLabel: { color: MUT, fontSize: 10 } },
+      series: [
+        { name: "Películas", type: "line", showSymbol: false, smooth: true, lineStyle: { color: RED, width: 2 }, itemStyle: { color: RED }, areaStyle: { color: "rgba(229,9,20,.3)" }, data: rys.map(y => rmM.get(y) || 0),
+          markLine: selR ? { symbol: "none", label: { color: TXT, formatter: String(selR) }, lineStyle: { color: TXT }, data: [{ xAxis: String(selR) }] } : undefined },
+        { name: "Series", type: "line", showSymbol: false, smooth: true, lineStyle: { color: TXT, width: 2 }, itemStyle: { color: TXT }, areaStyle: { color: "rgba(245,245,241,.1)" }, data: rys.map(y => rmS.get(y) || 0) }]
+    }), true);
+    hbar("cDir", top(countBy(rowsExcept("director"), r => r.d), 10), "director", v => N.director[v], () => DRED);
+    hbar("cAct", top(countBy(rowsExcept("actor"), r => r.a), 10), "actor", v => N.actor[v], () => DRED);
+    table(all);
+    chips();
+  }
+
+  // ---------- tabla ----------
+  const qEl = document.getElementById("q");
+  function table(all) {
+    const q = qEl.value.trim().toLowerCase();
+    const rows = (q ? all.filter(r => r.title.toLowerCase().includes(q)) : all).slice().sort((a, b) => (b.date || 0) - (a.date || 0));
+    document.getElementById("tblSub").textContent = fmt(rows.length) + " títulos · los más recientes primero" + (rows.length > 200 ? " (se muestran 200)" : "");
+    const tb = document.getElementById("tb"); tb.textContent = "";
+    rows.slice(0, 200).forEach(r => {
+      const tr = document.createElement("tr");
+      [r.title, r.type ? "Serie" : "Película", r.ry, r.date ? String(r.date).replace(/(\d{4})(\d{2})(\d{2})/, "$3/$2/$1") : "–", N.ratings[r.rating]]
+        .forEach(t => { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+  }
+  qEl.addEventListener("input", () => table(rowsExcept()));
+
+  // ---------- chips y controles ----------
+  function chips() {
+    const box = document.getElementById("chips"); box.textContent = "";
+    const keys = Object.keys(F);
+    if (!keys.length) { const s = document.createElement("span"); s.className = "hint"; s.textContent = "Sin filtros: haz clic en un país, una celda, una barra o un segmento."; box.appendChild(s); }
+    keys.forEach(k => { const c = document.createElement("button"); c.className = "chip"; c.textContent = F[k].label + "  ✕"; c.onclick = () => toggle(k, F[k].v); box.appendChild(c); });
+  }
+  function syncSeg() { document.querySelectorAll("#segType button").forEach(b => b.classList.toggle("on", b.dataset.v === (F.type ? String(F.type.v) : ""))); }
+  document.querySelectorAll("#segType button").forEach(b => b.onclick = () => { if (b.dataset.v === "") { delete F.type; syncSeg(); render(); } else toggle("type", +b.dataset.v); });
+  const sa = document.getElementById("selAud");
+  N.aud.forEach((a, i) => { const o = document.createElement("option"); o.value = i; o.textContent = a; sa.appendChild(o); });
+  sa.onchange = () => { if (sa.value === "") { delete F.aud; render(); } else { delete F.aud; toggle("aud", +sa.value); } };
+  document.getElementById("clear").onclick = () => { Object.keys(F).forEach(k => delete F[k]); qEl.value = ""; sa.value = ""; syncSeg(); render(); };
+  document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+    document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === t.dataset.p));
+    Object.values(charts).forEach(c => c.resize());
+  });
+
+  // ---------- gráficos y clics ----------
+  ["cRating", "cMap", "cDonut", "cHeat", "cYear", "cGenre", "cDur", "cRel", "cDir", "cAct"].forEach(mk);
+  const barClick = (id, key) => charts[id].on("click", p => toggle(key, charts[id]._items[p.dataIndex]));
+  barClick("cRating", "rating"); barClick("cGenre", "genre"); barClick("cDir", "director"); barClick("cAct", "actor");
+  charts.cMap.on("click", p => { const i = N.country.indexOf(p.name); if (i >= 0) toggle("country", i); });
+  charts.cDonut.on("click", p => toggle("type", p.data.id));
+  charts.cHeat.on("click", p => toggle("cell", [p.value[1], p.value[0] + 1]));
+  charts.cYear.on("click", p => toggle("year", +p.name));
+  charts.cDur.on("click", p => toggle("dur", p.dataIndex * 10));
+  charts.cRel.getZr().on("click", e => {
+    const pt = charts.cRel.convertFromPixel({ seriesIndex: 0 }, [e.offsetX, e.offsetY]);
+    if (pt && pt[0] >= 0 && pt[0] <= 81) toggle("ry", 1940 + Math.round(pt[0]));
+  });
+  window.addEventListener("resize", () => Object.values(charts).forEach(c => c.resize()));
+  render();
+})();
+</script>
+</body>
+</html>
