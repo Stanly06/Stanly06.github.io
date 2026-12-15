@@ -38,18 +38,18 @@ CV = {
           "Developed structured quality reports with Six Sigma tools, identifying root causes of recurring defects and contributing to process improvements that reduced defect rates by over 18%.",
           "Maintained quality databases and enforced data integrity across inspection records, enabling consistent trend analysis and audit readiness."])],
   projects=[("RD Economic & Financial Intelligence Platform","Databricks, PySpark, Auto Loader, Delta Lake, Unity Catalog, Lakeflow Jobs, Power BI","2026",
-          ("Live platform: stanly06.github.io/rd-intelligence", PLATFORM),[
+          ("Live platform: stanly06.github.io/rd-intelligence", PLATFORM, "Video walkthrough: youtu.be/-aDD3cYoCOU", "https://youtu.be/-aDD3cYoCOU"),[
           "Built an end-to-end Databricks lakehouse that integrates 6 official Dominican sources (Central Bank exchange rate since 1991, CPI and family basket, MICM fuel prices, Pro Consumidor, MEM electricity and Ministry of Agriculture market prices) into Bronze, Silver and Gold Delta tables.",
           "Automated file acquisition from the national open-data portal API (datos.gob.do) and institutional sites into an append-only archive, with incremental, exactly-once ingestion using Auto Loader and SHA-256 file lineage.",
           "Enforced data-quality rules with rejected-record logging and reconciliation checks; Gold KPIs match officially published values (e.g., 5,550 of 5,550 monthly CPI changes).",
           "Orchestrated 26 tasks in 6 parallel chains with a weekly Lakeflow Job and published the results in a bilingual (ES/EN) web platform and a Power BI report."]),
         ("MLB Performance Intelligence Platform","Databricks, PySpark, Delta Lake, Lakeflow Jobs, scikit-learn","2026",
-          ("Live platform: stanly06.github.io/mlb-intelligence","https://stanly06.github.io/mlb-intelligence/?lang=en"),[
+          ("Live platform: stanly06.github.io/mlb-intelligence","https://stanly06.github.io/mlb-intelligence/?lang=en","Video walkthrough: youtu.be/9-r3s-l7B14","https://youtu.be/9-r3s-l7B14"),[
           "Built a Databricks lakehouse on the MLB Stats API (7,400+ games, 2024–2026) with Auto Loader and incremental Delta MERGE through Bronze, Silver and Gold: team, player and country KPIs.",
           "Wrote 14 data-quality checks; records and runs reconcile 90 of 90 with official MLB standings.",
           "Trained a win-probability model (56.0% accuracy vs 52.9% baseline on an unseen season) and orchestrated a daily 13-task Lakeflow Job that refreshes a bilingual website."]),
         ("Road Safety Intelligence: DIGESETT Traffic Violations","Power BI, DAX, Power Query, Star Schema, Python","2026",
-          ("github.com/Stanly06/digesett-road-safety-intelligence","https://github.com/Stanly06/digesett-road-safety-intelligence"),[
+          ("github.com/Stanly06/digesett-road-safety-intelligence","https://github.com/Stanly06/digesett-road-safety-intelligence","Video walkthrough: youtu.be/H1DxS_GsQvc","https://youtu.be/H1DxS_GsQvc"),[
           "Built a 5-page Power BI report on 13.3 million official DIGESETT traffic violations (2018–2026) and road deaths (2016–2025) that answers 12 documented business questions on trends, top violations, seasonality and fatalities, to support prevention-campaign priorities.",
           "Transformed wide Excel files in Power Query (unpivot, unpublished months vs real zeros) and mapped 145 raw violation names to 106 canonical types; designed a constellation star schema with two fact tables and a shared date dimension.",
           "Wrote 60 DAX measures that compare only equivalent periods (2026 YoY −17.2% instead of a misleading −36.2%) and validated every yearly total and 56 measures against an independent Python calculation.",
@@ -99,18 +99,18 @@ CV = {
           "Elaboré reportes de calidad con herramientas Six Sigma, identificando causas raíz de defectos recurrentes y contribuyendo a mejoras que redujeron más de 18% la tasa de defectos.",
           "Mantuve las bases de datos de calidad y aseguré la integridad de los registros de inspección, permitiendo análisis de tendencias y preparación para auditorías."])],
   projects=[("RD Economic & Financial Intelligence Platform","Databricks, PySpark, Auto Loader, Delta Lake, Unity Catalog, Lakeflow Jobs, Power BI","2026",
-          ("Plataforma en vivo: stanly06.github.io/rd-intelligence", PLATFORM + "?lang=es"),[
+          ("Plataforma en vivo: stanly06.github.io/rd-intelligence", PLATFORM + "?lang=es", "Video del proyecto: youtu.be/-aDD3cYoCOU", "https://youtu.be/-aDD3cYoCOU"),[
           "Construí un lakehouse de punta a punta en Databricks que integra 6 fuentes oficiales dominicanas (tasa de cambio del Banco Central desde 1991, IPC y canasta familiar, combustibles del MICM, Pro Consumidor, electricidad del MEM y precios de mercado del Ministerio de Agricultura) en tablas Delta Bronze, Silver y Gold.",
           "Automaticé la descarga de archivos desde la API del portal de datos abiertos (datos.gob.do) y los sitios de las instituciones hacia un archivo histórico que no se sobrescribe, con ingesta incremental exactamente una vez mediante Auto Loader y trazabilidad SHA-256 por archivo.",
           "Apliqué reglas de calidad de datos con registro de rechazados y conciliaciones; los KPIs de Gold coinciden con los valores oficiales publicados (ej. 5,550 de 5,550 variaciones mensuales del IPC).",
           "Orquesté 26 tareas en 6 cadenas paralelas con un Job semanal de Lakeflow y publiqué los resultados en una plataforma web bilingüe (ES/EN) y un reporte de Power BI."]),
         ("MLB Performance Intelligence Platform","Databricks, PySpark, Delta Lake, Lakeflow Jobs, scikit-learn","2026",
-          ("Plataforma en vivo: stanly06.github.io/mlb-intelligence","https://stanly06.github.io/mlb-intelligence/?lang=es"),[
+          ("Plataforma en vivo: stanly06.github.io/mlb-intelligence","https://stanly06.github.io/mlb-intelligence/?lang=es","Video del proyecto: youtu.be/9-r3s-l7B14","https://youtu.be/9-r3s-l7B14"),[
           "Construí un lakehouse en Databricks sobre la API de MLB (7,400+ juegos, 2024–2026) con Auto Loader y MERGE incremental en Bronze, Silver y Gold: KPIs de equipos, jugadores y países.",
           "Escribí 14 controles de calidad; récord y carreras coinciden 90 de 90 con las posiciones oficiales de MLB.",
           "Entrené un modelo de victoria (56.0% de acierto vs 52.9% base en una temporada no vista) y orquesté un Job diario de 13 tareas que actualiza una web bilingüe."]),
         ("Road Safety Intelligence: Infracciones de Tránsito DIGESETT","Power BI, DAX, Power Query, Modelo Estrella, Python","2026",
-          ("github.com/Stanly06/digesett-road-safety-intelligence","https://github.com/Stanly06/digesett-road-safety-intelligence"),[
+          ("github.com/Stanly06/digesett-road-safety-intelligence","https://github.com/Stanly06/digesett-road-safety-intelligence","Video del proyecto: youtu.be/H1DxS_GsQvc","https://youtu.be/H1DxS_GsQvc"),[
           "Construí un reporte de Power BI de 5 páginas sobre 13.3 millones de infracciones oficiales de la DIGESETT (2018–2026) y fallecimientos viales (2016–2025) que responde 12 preguntas de negocio documentadas (tendencias, principales infracciones, estacionalidad y fallecimientos) para priorizar campañas de prevención.",
           "Transformé Excel anchos en Power Query (despivoteo; meses no publicados vs ceros reales), mapeé 145 nombres a 106 tipos canónicos y diseñé un modelo estrella de constelación (2 tablas de hechos, 1 dimensión de fechas).",
           "Escribí 60 medidas DAX que comparan solo periodos equivalentes (2026: −17.2%, no un engañoso −36.2%) y validé cada total anual y 56 medidas con Python.",
@@ -165,9 +165,10 @@ def page(c):
     for role, org, loc, dates, bullets in c["jobs"]:
         out.append(f'<div class="keep"><div class="role">{e(role)} | {e(org)}</div><div class="meta">{e(loc)} | {e(dates)}</div><ul>' + "".join(f"<li>{e(b)}</li>" for b in bullets) + "</ul></div>")
     out.append(f'<h2>{e(c["h"]["proj"])}</h2>')
-    for name, stack, year, (lt, lh), bullets in c["projects"]:
+    for name, stack, year, links, bullets in c["projects"]:
         head = f'{e(name)} | {e(stack)}' + (f' | {e(year)}' if year else "")
-        out.append(f'<div class="keep"><div class="role">{head}</div><div class="link">{a(lt, lh)}</div><ul>' + "".join(f"<li>{e(b)}</li>" for b in bullets) + "</ul></div>")
+        lk = " | ".join(a(links[i], links[i + 1]) for i in range(0, len(links), 2))
+        out.append(f'<div class="keep"><div class="role">{head}</div><div class="link">{lk}</div><ul>' + "".join(f"<li>{e(b)}</li>" for b in bullets) + "</ul></div>")
     out.append(f'<h2>{e(c["h"]["edu"])}</h2><ul>' + "".join(f"<li>{e(x)}</li>" for x in c["edu"]) + "</ul>")
     out.append(f'<h2>{e(c["h"]["cert"])}</h2><ul>' + "".join(f"<li>{e(x)}</li>" for x in c["certs"]) + "</ul>")
     s1, link, s2 = c["share"]
