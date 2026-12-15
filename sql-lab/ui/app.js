@@ -1,15 +1,22 @@
-/* Interfaz del Laboratorio de SQL: Aprender, Practicar y Modo libre */
+/* ============================================================
+   ui/app.js — Interfaz del Laboratorio de SQL
+   Tres vistas: Aprender (ruta de lecciones), Practicar (retos que
+   se verifican solos) y Libre (consultas sin reto).
+   Extras: explicación línea por línea, glosario con definiciones
+   al pasar el mouse, equivalencias entre motores y guía rápida.
+   ============================================================ */
 (function () {
   'use strict';
-  var LAB = window.LAB, ENG = window.LABENGINE;
+  var LAB = window.LAB, ENG = window.LABENGINE, XP = window.LABEXPLICAR, GLOS = LAB.glosario || {};
   var STORE = 'sf-sqllab-v3';
   var COLORS = { mlb: '#FF4D8D', super: '#FFB547', ecom: '#B79CFF', clinica: '#3DDC97', banco: '#19D3C5', rrhh: '#7FB2FF', acero: '#FF8A4C' };
+  var TOUR_KEY = 'sf-sqllab-tour';
   var root = document.documentElement;
   var st = { solved: {}, drafts: {}, read: {}, db: 'super', topic: 'all', level: 'all', q: null, lesson: 'intro', view: 'learn', lang: 'es' };
   try { var old = JSON.parse(localStorage.getItem('sf-sqllab-v2') || 'null'); if (old && old.solved) st.solved = old.solved; } catch (e) {}
   try { Object.assign(st, JSON.parse(localStorage.getItem(STORE) || '{}') || {}); } catch (e) {}
   if (!LAB.dbs[st.db]) st.db = 'super';
-  if (!LAB.lessons[st.lesson]) st.lesson = 'intro';
+  if (!LAB.lessons[st.lesson] && st.lesson !== 'glosario') st.lesson = 'intro';
   function save() { try { localStorage.setItem(STORE, JSON.stringify({ solved: st.solved, drafts: st.drafts, read: st.read, db: st.db, topic: st.topic, level: st.level, q: st.q, lesson: st.lesson, view: st.view, lang: st.lang })); } catch (e) {} }
   var SQL = null, db = null, libre = {}, shown = {}, timer = null, tLeft = 0;
   var $ = function (id) { return document.getElementById(id); };
@@ -49,6 +56,24 @@
     return out + esc(v.slice(last));
   }
   function codeBlock(cls, sql) { var p = el('pre', cls); p.innerHTML = hi(sql); return p; }
+  /* Explicación línea por línea: código a la izquierda, explicación a la derecha */
+  function explainBox(sql) {
+    var box = el('div', 'explain'); box.appendChild(el('div', 'xh', 'Explicado línea por línea'));
+    XP.explicar(sql).forEach(function (r) {
+      var row = el('div', 'xrow'), code = el('pre'); code.innerHTML = hi(r.codigo); row.appendChild(code);
+      var tx = el('div', 'xtext'); tx.appendChild(el('p', '', r.texto));
+      r.notas.forEach(function (n) { tx.appendChild(el('p', 'xnote', '• ' + n)); });
+      row.appendChild(tx); box.appendChild(row);
+    });
+    return box;
+  }
+  /* Glosario: las palabras en negrita que están en el glosario muestran su definición */
+  function glossify(node) {
+    node.querySelectorAll('b').forEach(function (b) {
+      var k = b.textContent.trim().toLowerCase();
+      if (GLOS[k]) { b.className = 'gl'; b.setAttribute('data-tip', GLOS[k]); b.tabIndex = 0; }
+    });
+  }
 
   /* editor */
   var ed = $('editor'), hl = $('hl'), gut = $('gut');
@@ -63,7 +88,7 @@
 
   /* bases */
   var TC = {};
-  function tableCount(k) { if (TC[k] !== undefined) return TC[k]; var m = LAB.dbs[k].seed().match(/CREATE TABLE/g); return (TC[k] = m ? m.length : 0); }
+  function tableCount(k) { return (window.LABDATOS[k] && window.LABDATOS[k].tablas) || 0; }
   function renderDbs() {
     var nav = $('dbs'); clear(nav);
     LAB.order.forEach(function (k) {
@@ -77,7 +102,7 @@
     });
     $('sDone').textContent = doneCount(ALL);
   }
-  function switchDb(k, keepQ) { keepDraft(); st.db = k; if (!keepQ) st.q = null; save(); loadDb(); }
+  function switchDb(k, keepQ) { keepDraft(); st.db = k; if (!keepQ) st.q = null; save(); msg('', 'Preparando ' + LAB.dbs[k].nombre + '…', 'La primera vez que abres una base se generan sus datos (menos de un segundo).'); setTimeout(loadDb, 30); }
 
   /* ruta de aprendizaje */
   function renderPath() {
@@ -102,12 +127,27 @@
     st.lesson = id; st.read[id] = true; st.view = 'learn'; save(); track('sql_lab_lesson', { leccion: id });
     applyView(); if (!noScroll) $('lessonCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  function renderGlossary() {
+    var c = $('lessonCard'); clear(c);
+    c.appendChild(el('span', 'kick', 'Referencia'));
+    c.appendChild(el('h3', '', 'Glosario'));
+    c.appendChild(el('p', 'note', 'Todas las palabras técnicas del laboratorio, explicadas en una línea. En las lecciones, las palabras subrayadas con puntos muestran esta definición al pasar el mouse.'));
+    var inp = el('input', 'glos-search'); inp.type = 'search'; inp.placeholder = 'Buscar: join, watermark, SCD…'; c.appendChild(inp);
+    var g = el('div', 'glos'); c.appendChild(g);
+    var keys = Object.keys(GLOS).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+    var draw = function () {
+      clear(g); var f = inp.value.trim().toLowerCase();
+      keys.filter(function (k) { return !f || k.indexOf(f) >= 0 || GLOS[k].toLowerCase().indexOf(f) >= 0; }).forEach(function (k) { g.appendChild(el('div', '', k.charAt(0).toUpperCase() + k.slice(1))); g.appendChild(el('div', '', GLOS[k])); });
+    };
+    inp.addEventListener('input', draw); draw();
+  }
   function renderLesson() {
+    if (st.lesson === 'glosario') { renderGlossary(); return; }
     var c = $('lessonCard'); clear(c); var id = st.lesson, Ls = LAB.lessons[id]; if (!Ls) return;
     var blk = LAB.path.filter(function (p) { return p.items.indexOf(id) >= 0; })[0];
     var k = el('span', 'kick', (blk ? blk.t : '') + ' · Lección ' + (LESSONS.indexOf(id) + 1) + ' de ' + LESSONS.length); c.appendChild(k);
     c.appendChild(el('h3', '', Ls.titulo));
-    var easy = el('div', 'easy'); (Ls.facil || []).forEach(function (t) { var p = el('p'); p.innerHTML = t; easy.appendChild(p); }); c.appendChild(easy);
+    var easy = el('div', 'easy'); (Ls.facil || []).forEach(function (t) { var p = el('p'); p.innerHTML = t; easy.appendChild(p); }); glossify(easy); c.appendChild(easy);
     if (Ls.sintaxis) { c.appendChild(el('h4', '', 'La sintaxis')); c.appendChild(codeBlock('syn', Ls.sintaxis)); }
     if (Ls.partes) { c.appendChild(el('h4', '', 'Qué significa cada parte')); var g = el('div', 'parts'); Ls.partes.forEach(function (p) { g.appendChild(el('div', '', p[0])); g.appendChild(el('div', '', p[1])); }); c.appendChild(g); }
     if (Ls.pasos) { c.appendChild(el('h4', '', 'El método, paso a paso')); var s = el('div', 'steps'); Ls.pasos.forEach(function (p) { var d = el('div'); d.appendChild(el('b', '', p[0])); d.appendChild(document.createTextNode(p[1])); s.appendChild(d); }); c.appendChild(s); }
@@ -118,9 +158,18 @@
       var exs = el('div', 'exs');
       Ls.ejemplos.forEach(function (e) {
         var x = el('div', 'ex'), hd = el('div', 'hd'); hd.appendChild(document.createTextNode(e.t)); hd.appendChild(el('span', 'db', LAB.dbs[e.db].nombre));
+        var xb = null; hd.appendChild(btn('ghost', '🧩 Línea por línea', '🧩 Line by line', function () { if (xb) { xb.remove(); xb = null; } else { xb = explainBox(e.sql); x.appendChild(xb); track('sql_lab_explain', { leccion: id }); } }));
         hd.appendChild(btn('run', '▶ Probar', '▶ Try it', function () { tryExample(e); })); x.appendChild(hd); x.appendChild(codeBlock('', e.sql)); exs.appendChild(x);
       });
       c.appendChild(exs);
+    }
+    if (Ls.equiv) {
+      c.appendChild(el('h4', '', 'Lo mismo en otros motores'));
+      var eq = el('div', 'equiv'), tabs = el('div', 'tabs'), pre = el('pre');
+      var showEq = function (n) { pre.innerHTML = hi(Ls.equiv[n][1]); tabs.querySelectorAll('button').forEach(function (b, j) { b.setAttribute('aria-pressed', String(j === n)); }); };
+      Ls.equiv.forEach(function (q, n) { var b = el('button', '', q[0]); b.type = 'button'; b.addEventListener('click', function () { showEq(n); }); tabs.appendChild(b); });
+      eq.appendChild(tabs); eq.appendChild(pre); eq.appendChild(el('p', '', 'Solo de referencia: este laboratorio usa SQLite, que no tiene estas funciones. En una entrevista te pueden pedir cualquiera de estas versiones.'));
+      showEq(0); c.appendChild(eq);
     }
     if (Ls.errores) { c.appendChild(el('h4', '', 'Errores comunes')); var er = el('div', 'errs'); Ls.errores.forEach(function (x) { var r = el('div', 'err'); r.appendChild(el('div', '', x[0])); r.appendChild(el('div', '', x[1])); er.appendChild(r); }); c.appendChild(er); }
     if (Ls.tip) { var t = el('div', 'tipb'); t.appendChild(el('b', '', 'En el trabajo y en la entrevista: ')); t.appendChild(document.createTextNode(Ls.tip)); c.appendChild(t); }
@@ -224,10 +273,13 @@
     if (shown.sol && !lock) {
       var s = el('div', 'reveal'); s.appendChild(el('b', '', 'Solución')); s.appendChild(codeBlock('', pretty(q.expected || q.solution)));
       var use = btn('', 'Copiar al editor', 'Copy to editor', function () { setEditor(pretty(q.expected || q.solution) + (q.expected ? ';' : '')); keepDraft(); ed.focus(); }); use.style.marginTop = '10px';
-      s.appendChild(use); c.appendChild(s);
+      s.appendChild(use);
+      var bx = btn('', '🧩 Explícame línea por línea', '🧩 Explain line by line', function () { shown.exp = !shown.exp; renderCard(); if (shown.exp) track('sql_lab_explain', { reto: q.id }); }); bx.style.marginTop = '10px'; bx.style.marginLeft = '8px';
+      s.appendChild(bx); if (shown.exp) s.appendChild(explainBox(q.expected || q.solution)); c.appendChild(s);
     }
   }
   function pretty(sql) {
+    if (XP) return XP.formatear(sql);
     if (/\n/.test(sql)) return sql;
     return sql.replace(/\s+(FROM|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|LEFT JOIN|JOIN|UNION ALL|UNION|INTERSECT|EXCEPT)\s+/g, '\n$1 ').replace(/\) SELECT /g, ')\nSELECT ').replace(/\), (\w+) AS \(/g, '),\n$1 AS (');
   }
@@ -320,6 +372,7 @@
       setEditor(libre[st.db]); renderCard();
     }
   }
+  $('btnGlos').addEventListener('click', function () { if (st.view !== 'learn') { st.view = 'learn'; applyView(); } st.lesson = 'glosario'; save(); renderPath(); renderLesson(); $('lessonCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('mLearn').addEventListener('click', function () { if (st.view !== 'learn') setView('learn'); });
   $('mRetos').addEventListener('click', function () { if (st.view !== 'retos') setView('retos'); });
   $('mLibre').addEventListener('click', function () { if (st.view !== 'libre') setView('libre'); });
@@ -332,16 +385,50 @@
     st.solved = {}; st.drafts = {}; st.read = {}; save(); renderDbs(); applyView();
   });
 
+  /* Guía rápida: 5 pasos que señalan cada parte de la pantalla */
+  var TOUR = [
+    ['dbs', 'Elige una base de datos', '7 bases de ejemplo con datos realistas (y un poco sucios, como en la vida real): béisbol, supermercado, e-commerce, clínica, banco, recursos humanos y acero.'],
+    ['mLearn', 'Aprender, Practicar o Libre', 'Aprender: lecciones en orden, de cero a senior. Practicar: retos que se revisan solos. Libre: escribe lo que quieras.'],
+    ['pathCard', 'La ruta de aprendizaje', 'Sigue las lecciones en orden. Cada una tiene la explicación fácil, la sintaxis, ejemplos para probar y errores comunes. El 📘 Glosario está arriba.'],
+    ['editor', 'El editor', 'Escribe tu SQL aquí y presiona Ctrl + Enter (o Ejecutar). En Practicar, el botón Verificar te dice si tu respuesta es correcta.'],
+    ['schema', 'Las tablas', 'Aquí ves todas las tablas y sus columnas. Haz clic en una columna para escribirla en el editor, o en "Ver 10 filas" para conocer los datos.']
+  ];
+  var tourN = -1, tourEls = null;
+  function endTour() { if (tourEls) tourEls.forEach(function (n) { n.remove(); }); tourEls = null; tourN = -1; try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {} }
+  function tourStep(n) {
+    if (st.view !== 'learn' && TOUR[n][0] === 'pathCard') { st.view = 'learn'; applyView(); }
+    if (!tourEls) { tourEls = [el('div', 'tour-bg'), el('div', 'tour-hl'), el('div', 'tour-box')]; tourEls.forEach(function (x) { document.body.appendChild(x); }); tourEls[0].addEventListener('click', endTour); }
+    tourN = n; var target = $(TOUR[n][0]); if (TOUR[n][0] === 'editor') target = target.closest('.card'); if (TOUR[n][0] === 'mLearn') target = target.parentNode;
+    target.scrollIntoView({ block: 'center' });
+    setTimeout(function () {
+      var r = target.getBoundingClientRect(), hl = tourEls[1], box = tourEls[2];
+      hl.style.left = (r.left - 6) + 'px'; hl.style.top = (r.top - 6) + 'px'; hl.style.width = (r.width + 12) + 'px'; hl.style.height = Math.min(r.height + 12, window.innerHeight - 20) + 'px';
+      clear(box); box.appendChild(el('h3', '', TOUR[n][1])); box.appendChild(el('p', '', TOUR[n][2]));
+      var f = el('div', 'tf'); f.appendChild(el('span', '', (n + 1) + ' / ' + TOUR.length));
+      f.appendChild(btn('ghost', 'Saltar', 'Skip', endTour));
+      f.appendChild(btn('ver', n < TOUR.length - 1 ? 'Siguiente →' : '¡Empezar!', n < TOUR.length - 1 ? 'Next →' : 'Start!', function () { if (n < TOUR.length - 1) tourStep(n + 1); else endTour(); }));
+      box.appendChild(f);
+      var below = r.bottom + 14 + 190 < window.innerHeight;
+      box.style.left = Math.max(12, Math.min(r.left, window.innerWidth - box.offsetWidth - 12)) + 'px';
+      box.style.top = (below ? r.bottom + 14 : Math.max(12, r.top - box.offsetHeight - 14)) + 'px';
+    }, 260);
+  }
+  $('btnTour').addEventListener('click', function () { tourStep(0); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tourEls) endTour(); });
+
   function loadDb(quiet) {
     if (db) db.close(); db = ENG.makeDb(SQL, st.db);
     renderDbs(); renderSchema(); applyView();
     if (!quiet) { msg('', LAB.dbs[st.db].nombre, LAB.dbs[st.db].resumen); $('status').textContent = ''; }
   }
 
+  $('sRetos').textContent = ALL.length; $('sTopics').textContent = LESSONS.length;
   renderDbs(); renderPath();
   msg('', 'Cargando el motor SQL…', 'Un momento: SQLite se está iniciando en tu navegador.');
-  window.initSqlJs({ locateFile: function (f) { return f; } }).then(function (S) {
+  window.initSqlJs({ locateFile: function (f) { return 'motor/' + f; } }).then(function (S) {
     SQL = S; $('btnRun').disabled = false; $('btnVerify').disabled = false; loadDb();
     if (st.view === 'learn' && !st.read.intro) { st.read.intro = true; save(); renderPath(); }
+    var seen = null; try { seen = localStorage.getItem(TOUR_KEY); } catch (e) {}
+    if (!seen) setTimeout(function () { tourStep(0); }, 600);
   }).catch(function (e) { msg('err', 'No se pudo iniciar el motor SQL', e.message); });
 })();

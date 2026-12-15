@@ -1,7 +1,7 @@
 /* Lecciones del Laboratorio de SQL: teoría explicada fácil, sintaxis, ejemplos ejecutables y errores comunes. */
 (function (root) {
   'use strict';
-  const LAB = root.LAB || require('./lab-advanced.js');
+  const LAB = root.LAB;
   const L = {};
 
   L.intro = {

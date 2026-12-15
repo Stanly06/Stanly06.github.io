@@ -1,9 +1,11 @@
-/* Retos nuevos del Laboratorio de SQL y organización por temas.
-   Requiere lab-data.js (bases originales) y lab-seeds.js (bases nuevas). */
+/* ============================================================
+   retos/mlb-super-ecom-clinica.js
+   Retos de las bases MLB, Supermercado, E-commerce y Clínica,
+   retos extra de las bases originales y la lista de temas.
+   ============================================================ */
 (function (root) {
   'use strict';
-  const LAB = root.LAB || require('./lab-data.js');
-  const SEEDS = root.LABSEEDS || require('./lab-seeds.js');
+  const LAB = root.LAB;
   const rows = (db, sql) => { const r = db.exec(sql); return r.length ? r[0].values : []; };
   const one = (db, sql) => { const r = rows(db, sql); return r.length ? r[0][0] : null; };
   const ok = msg => ({ ok: true, msg: msg || 'Correcto.' });
@@ -75,7 +77,7 @@
     T('ml-9', 'grp', 'Intermedio', 'Muestra los países con al menos 5 jugadores y su salario promedio redondeado a 0 decimales (AVG ignora los salarios vacíos).', 'HAVING COUNT(*) >= 5 después de agrupar por país.', 'SELECT pais, ROUND(AVG(salario_usd), 0) FROM jugadores GROUP BY pais HAVING COUNT(*) >= 5'),
     T('ml-10', 'join', 'Básico', 'Muestra el nombre de cada jugador de la Liga Nacional junto con el nombre de su equipo.', 'JOIN equipos e ON e.id = j.equipo_id y WHERE e.liga = \'Nacional\'.', "SELECT j.nombre, e.nombre FROM jugadores j JOIN equipos e ON e.id = j.equipo_id WHERE e.liga = 'Nacional'"),
     T('ml-11', 'join', 'Intermedio', 'Para cada juego del 2026-04-01 muestra el nombre del equipo local, el del visitante y el marcador (carreras_local, carreras_visitante).', 'Une juegos dos veces con equipos, con alias distintos: una para el local y otra para el visitante.', "SELECT l.nombre, v.nombre, g.carreras_local, g.carreras_visitante FROM juegos g JOIN equipos l ON l.id = g.local_id JOIN equipos v ON v.id = g.visitante_id WHERE g.fecha = '2026-04-01'"),
-    T('ml-12', 'join', 'Intermedio', 'Calcula el promedio de bateo (hits / turnos, redondeado a 3) de los jugadores con al menos 100 turnos: nombre, hits, turnos y promedio. Ordena por promedio descendente y luego por nombre.', 'Multiplica por 1.0 para no hacer división entera: ROUND(SUM(hits) * 1.0 / SUM(turnos), 3). Usa HAVING SUM(turnos) >= 100.', 'SELECT j.nombre, SUM(b.hits), SUM(b.turnos), ROUND(SUM(b.hits) * 1.0 / SUM(b.turnos), 3) AS prom FROM bateo b JOIN jugadores j ON j.id = b.jugador_id GROUP BY j.id HAVING SUM(b.turnos) >= 100 ORDER BY prom DESC, j.nombre', true),
+    T('ml-12', 'join', 'Intermedio', 'Calcula el promedio de bateo (hits / turnos, redondeado a 3) de los jugadores con al menos 400 turnos: nombre, hits, turnos y promedio. Ordena por promedio descendente y luego por nombre.', 'Multiplica por 1.0 para no hacer división entera: ROUND(SUM(hits) * 1.0 / SUM(turnos), 3). Usa HAVING SUM(turnos) >= 400.', 'SELECT j.nombre, SUM(b.hits), SUM(b.turnos), ROUND(SUM(b.hits) * 1.0 / SUM(b.turnos), 3) AS prom FROM bateo b JOIN jugadores j ON j.id = b.jugador_id GROUP BY j.id HAVING SUM(b.turnos) >= 400 ORDER BY prom DESC, j.nombre', true),
     T('ml-13', 'sub', 'Intermedio', 'Lista los jugadores que ganan más que el salario promedio de toda la liga: nombre y salario_usd.', 'WHERE salario_usd > (SELECT AVG(salario_usd) FROM jugadores).', 'SELECT nombre, salario_usd FROM jugadores WHERE salario_usd > (SELECT AVG(salario_usd) FROM jugadores)'),
     T('ml-14', 'sub', 'Avanzado', 'Lista los jugadores que ganan más que el promedio de su propio equipo: nombre, equipo_id y salario_usd.', 'Subconsulta correlacionada: compara con (SELECT AVG(salario_usd) FROM jugadores j2 WHERE j2.equipo_id = j.equipo_id).', 'SELECT nombre, equipo_id, salario_usd FROM jugadores j WHERE salario_usd > (SELECT AVG(salario_usd) FROM jugadores j2 WHERE j2.equipo_id = j.equipo_id)'),
     T('ml-15', 'cte', 'Intermedio', 'Con una CTE calcula los jonrones totales de cada equipo y muestra el nombre del equipo y su total, solo para los equipos por encima del promedio de jonrones por equipo.', 'WITH hr AS (SELECT equipo_id, SUM(jonrones) ...) y luego compara con (SELECT AVG(total) FROM hr).', 'WITH hr AS (SELECT j.equipo_id, SUM(b.jonrones) AS total FROM bateo b JOIN jugadores j ON j.id = b.jugador_id GROUP BY j.equipo_id) SELECT e.nombre, hr.total FROM hr JOIN equipos e ON e.id = hr.equipo_id WHERE hr.total > (SELECT AVG(total) FROM hr)'),
@@ -109,12 +111,12 @@
     },
     {
       id: 'ml-28', topic: 'dml', nivel: 'Básico',
-      enunciado: "Agrega al jugador 'Elly Batista', dominicano, campocorto (SS), de los Mets (equipo 6), nacido el 2002-03-14, salario 760000 y batea a ambas manos ('A'). Usa el id 151.",
+      enunciado: "Agrega al jugador 'Elly Batista', dominicano, campocorto (SS), de los Mets (equipo 6), nacido el 2002-03-14, salario 760000 y batea a ambas manos ('A'). Usa el id 781.",
       pista: 'INSERT INTO jugadores (id, nombre, pais, posicion, equipo_id, fecha_nacimiento, salario_usd, mano_bateo) VALUES (...);',
-      solution: "INSERT INTO jugadores (id, nombre, pais, posicion, equipo_id, fecha_nacimiento, salario_usd, mano_bateo)\nVALUES (151, 'Elly Batista', 'República Dominicana', 'SS', 6, '2002-03-14', 760000, 'A');",
+      solution: "INSERT INTO jugadores (id, nombre, pais, posicion, equipo_id, fecha_nacimiento, salario_usd, mano_bateo)\nVALUES (781, 'Elly Batista', 'República Dominicana', 'SS', 6, '2002-03-14', 760000, 'A');",
       check: function (db, ref) {
-        const r = rows(db, 'SELECT nombre, pais, posicion, equipo_id, fecha_nacimiento, salario_usd, mano_bateo FROM jugadores WHERE id = 151');
-        if (!r.length) return bad('No existe un jugador con id 151.');
+        const r = rows(db, 'SELECT nombre, pais, posicion, equipo_id, fecha_nacimiento, salario_usd, mano_bateo FROM jugadores WHERE id = 781');
+        if (!r.length) return bad('No existe un jugador con id 781.');
         const x = r[0];
         if (x[0] !== 'Elly Batista' || x[1] !== 'República Dominicana' || x[2] !== 'SS' || x[3] !== 6 || x[4] !== '2002-03-14' || x[5] !== 760000 || x[6] !== 'A') return bad('Algún dato no coincide con el enunciado. Revisa mayúsculas, acentos y números.');
         if (one(db, 'SELECT COUNT(*) FROM jugadores') !== one(ref, 'SELECT COUNT(*) FROM jugadores') + 1) return bad('Debes agregar exactamente un jugador.');
@@ -133,7 +135,7 @@
     T('su-5', 'ops', 'Intermedio', 'Lista los clientes de nivel Oro o Plata que no tienen email: nombre y nivel.', "nivel IN ('Oro', 'Plata') AND email IS NULL.", "SELECT nombre, nivel FROM clientes WHERE nivel IN ('Oro', 'Plata') AND email IS NULL"),
     T('su-6', 'agg', 'Básico', 'Calcula el monto total vendido en el año: cantidad × precio_unitario × (1 − descuento) sumado en todo venta_detalle, redondeado a 2 decimales.', 'ROUND(SUM(cantidad * precio_unitario * (1 - descuento)), 2).', 'SELECT ROUND(SUM(cantidad * precio_unitario * (1 - descuento)), 2) FROM venta_detalle'),
     T('su-7', 'grp', 'Básico', 'Muestra las ventas totales por tienda: nombre de la tienda y monto redondeado a 2, de mayor a menor.', 'Une ventas, venta_detalle y tiendas; agrupa por tienda.', 'SELECT t.nombre, ROUND(SUM(' + LINE + '), 2) AS total FROM ventas v JOIN venta_detalle vd ON vd.venta_id = v.id JOIN tiendas t ON t.id = v.tienda_id GROUP BY t.id ORDER BY total DESC', true),
-    T('su-8', 'grp', 'Intermedio', 'Muestra las categorías que vendieron más de 400,000 pesos: nombre de la categoría y total redondeado a 2.', 'Agrupa por categoría y filtra con HAVING SUM(...) > 400000.', 'SELECT c.nombre, ROUND(SUM(' + LINE + '), 2) FROM venta_detalle vd JOIN productos p ON p.id = vd.producto_id JOIN categorias c ON c.id = p.categoria_id GROUP BY c.id HAVING SUM(' + LINE + ') > 400000'),
+    T('su-8', 'grp', 'Intermedio', 'Muestra las categorías que vendieron más de 15,000,000 de pesos: nombre de la categoría y total redondeado a 2.', 'Agrupa por categoría y filtra con HAVING SUM(...) > 15000000.', 'SELECT c.nombre, ROUND(SUM(' + LINE + '), 2) FROM venta_detalle vd JOIN productos p ON p.id = vd.producto_id JOIN categorias c ON c.id = p.categoria_id GROUP BY c.id HAVING SUM(' + LINE + ') > 15000000'),
     T('su-9', 'join', 'Básico', 'Para cada producto muestra su nombre, la categoría y el margen (precio − costo, redondeado a 2). Ordena por margen descendente y luego por nombre.', 'JOIN categorias c ON c.id = p.categoria_id.', 'SELECT p.nombre, c.nombre, ROUND(p.precio - p.costo, 2) AS margen FROM productos p JOIN categorias c ON c.id = p.categoria_id ORDER BY margen DESC, p.nombre', true),
     T('su-10', 'join', 'Intermedio', 'Lista los clientes registrados que nunca han comprado: id y nombre.', 'LEFT JOIN ventas y quédate con las filas donde la venta es NULL.', 'SELECT c.id, c.nombre FROM clientes c LEFT JOIN ventas v ON v.cliente_id = c.id WHERE v.id IS NULL'),
     T('su-11', 'sub', 'Avanzado', 'Lista los productos cuyo precio es mayor que el precio promedio de su categoría: nombre y precio.', 'Subconsulta correlacionada: precio > (SELECT AVG(precio) FROM productos p2 WHERE p2.categoria_id = p.categoria_id).', 'SELECT nombre, precio FROM productos p WHERE precio > (SELECT AVG(precio) FROM productos p2 WHERE p2.categoria_id = p.categoria_id)'),
@@ -147,7 +149,7 @@
     T('su-19', 'anal', 'Avanzado', 'Muestra las ventas diarias de la tienda 1 en octubre de 2026 y su promedio móvil de 7 días (el día y los 6 días con venta anteriores), ambos redondeados a 2, en orden de fecha.', 'AVG(total) OVER (ORDER BY fecha ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) sobre una CTE con el total por día.', "WITH d AS (SELECT v.fecha, SUM(" + LINE + ") AS total FROM ventas v JOIN venta_detalle vd ON vd.venta_id = v.id WHERE v.tienda_id = 1 AND v.fecha BETWEEN '2026-10-01' AND '2026-10-31' GROUP BY v.fecha) SELECT fecha, ROUND(total, 2), ROUND(AVG(total) OVER (ORDER BY fecha ROWS BETWEEN 6 PRECEDING AND CURRENT ROW), 2) FROM d ORDER BY fecha", true),
     T('su-20', 'anal', 'Avanzado', 'Calcula el crecimiento mensual de toda la cadena: mes (YYYY-MM), ventas del mes, ventas del mes anterior y variación % redondeada a 1 (las ventas redondeadas a 2).', 'CTE por mes y LAG(total) OVER (ORDER BY mes). Variación = (total − anterior) × 100.0 / anterior.', "WITH m AS (SELECT strftime('%Y-%m', v.fecha) AS mes, SUM(" + LINE + ") AS total FROM ventas v JOIN venta_detalle vd ON vd.venta_id = v.id GROUP BY mes) SELECT mes, ROUND(total, 2), ROUND(LAG(total) OVER (ORDER BY mes), 2), ROUND((total - LAG(total) OVER (ORDER BY mes)) * 100.0 / LAG(total) OVER (ORDER BY mes), 1) FROM m ORDER BY mes", true),
     T('su-21', 'set', 'Intermedio', 'Lista los ids de los productos que se vendieron tanto en la tienda 1 como en la tienda 8 durante noviembre de 2026.', 'INTERSECT entre los productos vendidos en cada tienda en noviembre.', "SELECT vd.producto_id FROM venta_detalle vd JOIN ventas v ON v.id = vd.venta_id WHERE v.tienda_id = 1 AND v.fecha >= '2026-11-01' INTERSECT SELECT vd.producto_id FROM venta_detalle vd JOIN ventas v ON v.id = vd.venta_id WHERE v.tienda_id = 8 AND v.fecha >= '2026-11-01'"),
-    T('su-24', 'cte', 'Avanzado', 'Con una CTE calcula el gasto total de cada cliente registrado y luego muestra, por nivel (Bronce, Plata, Oro), cuántos clientes gastaron más de 20,000.', 'WITH g AS (SELECT cliente_id, SUM(...) AS gasto ...) y luego une con clientes y agrupa por nivel.', 'WITH g AS (SELECT v.cliente_id, SUM(' + LINE + ') AS gasto FROM ventas v JOIN venta_detalle vd ON vd.venta_id = v.id WHERE v.cliente_id IS NOT NULL GROUP BY v.cliente_id) SELECT c.nivel, COUNT(*) FROM g JOIN clientes c ON c.id = g.cliente_id WHERE g.gasto > 20000 GROUP BY c.nivel'),
+    T('su-24', 'cte', 'Avanzado', 'Con una CTE calcula el gasto total de cada cliente registrado y luego muestra, por nivel (Bronce, Plata, Oro), cuántos clientes gastaron más de 50,000.', 'WITH g AS (SELECT cliente_id, SUM(...) AS gasto ...) y luego une con clientes y agrupa por nivel.', 'WITH g AS (SELECT v.cliente_id, SUM(' + LINE + ') AS gasto FROM ventas v JOIN venta_detalle vd ON vd.venta_id = v.id WHERE v.cliente_id IS NOT NULL GROUP BY v.cliente_id) SELECT c.nivel, COUNT(*) FROM g JOIN clientes c ON c.id = g.cliente_id WHERE g.gasto > 50000 GROUP BY c.nivel'),
     {
       id: 'su-22', topic: 'dml', nivel: 'Intermedio',
       enunciado: 'Sube 3% el precio de todos los productos de la categoría Bebidas. Los demás productos no deben cambiar.',
@@ -248,7 +250,7 @@
     T('cl-5', 'ops', 'Básico', "Lista sin repetir los diagnósticos respiratorios (código que empieza por 'J'): código y descripción.", "codigo_cie LIKE 'J%' con SELECT DISTINCT.", "SELECT DISTINCT codigo_cie, descripcion FROM diagnosticos WHERE codigo_cie LIKE 'J%'"),
     T('cl-6', 'agg', 'Intermedio', 'De las facturas pagadas, calcula el total facturado, lo cubierto por seguros y lo que pagaron los pacientes (monto − cubierto). Redondea a 2.', 'ROUND(SUM(monto), 2), ROUND(SUM(cubierto_seguro), 2), ROUND(SUM(monto - cubierto_seguro), 2) WHERE pagada = 1.', 'SELECT ROUND(SUM(monto), 2), ROUND(SUM(cubierto_seguro), 2), ROUND(SUM(monto - cubierto_seguro), 2) FROM facturas WHERE pagada = 1'),
     T('cl-7', 'grp', 'Básico', 'Cuenta las citas por estado.', 'GROUP BY estado.', 'SELECT estado, COUNT(*) FROM citas GROUP BY estado'),
-    T('cl-8', 'grp', 'Intermedio', 'Lista los médicos con más de 120 citas Completadas: nombre y cantidad.', "Une citas con medicos, filtra estado = 'Completada' y usa HAVING COUNT(*) > 120.", "SELECT m.nombre, COUNT(*) FROM citas c JOIN medicos m ON m.id = c.medico_id WHERE c.estado = 'Completada' GROUP BY m.id HAVING COUNT(*) > 120"),
+    T('cl-8', 'grp', 'Intermedio', 'Lista los médicos con más de 400 citas Completadas: nombre y cantidad.', "Une citas con medicos, filtra estado = 'Completada' y usa HAVING COUNT(*) > 400.", "SELECT m.nombre, COUNT(*) FROM citas c JOIN medicos m ON m.id = c.medico_id WHERE c.estado = 'Completada' GROUP BY m.id HAVING COUNT(*) > 400"),
     T('cl-9', 'join', 'Intermedio', 'Muestra cada médico con el nombre de su jefe. Incluye a la directora, que no tiene jefe.', 'Auto-JOIN: medicos m LEFT JOIN medicos j ON j.id = m.jefe_id.', 'SELECT m.nombre, j.nombre FROM medicos m LEFT JOIN medicos j ON j.id = m.jefe_id'),
     T('cl-10', 'join', 'Intermedio', 'Calcula la facturación total por especialidad (suma de monto), de mayor a menor.', 'facturas → citas → medicos, agrupa por especialidad.', 'SELECT m.especialidad, SUM(f.monto) AS total FROM facturas f JOIN citas c ON c.id = f.cita_id JOIN medicos m ON m.id = c.medico_id GROUP BY m.especialidad ORDER BY total DESC', true),
     T('cl-11', 'sub', 'Intermedio', 'Lista los pacientes que nunca han tenido una cita: id y nombre.', 'WHERE id NOT IN (SELECT paciente_id FROM citas) o NOT EXISTS.', 'SELECT id, nombre FROM pacientes WHERE id NOT IN (SELECT paciente_id FROM citas)'),
@@ -265,12 +267,12 @@
     T('cl-25', 'rank', 'Intermedio', 'Con RANK(), muestra los pacientes que están entre los 5 primeros por cantidad de citas Completadas (si hay empate pueden salir más de 5): nombre, citas y puesto.', 'RANK() OVER (ORDER BY COUNT(*) DESC) junto con GROUP BY, dentro de una CTE; luego filtra puesto <= 5.', "WITH t AS (SELECT p.nombre, COUNT(*) AS citas, RANK() OVER (ORDER BY COUNT(*) DESC) AS puesto FROM citas c JOIN pacientes p ON p.id = c.paciente_id WHERE c.estado = 'Completada' GROUP BY p.id) SELECT nombre, citas, puesto FROM t WHERE puesto <= 5"),
     {
       id: 'cl-21', topic: 'dml', nivel: 'Básico',
-      enunciado: "Registra una cita Programada para el paciente 25 con el médico 4 el 2026-12-22 a las 09:20. Usa el id 2201.",
-      pista: "INSERT INTO citas (id, paciente_id, medico_id, fecha, hora, estado) VALUES (2201, 25, 4, '2026-12-22', '09:20', 'Programada');",
-      solution: "INSERT INTO citas (id, paciente_id, medico_id, fecha, hora, estado)\nVALUES (2201, 25, 4, '2026-12-22', '09:20', 'Programada');",
+      enunciado: "Registra una cita Programada para el paciente 25 con el médico 4 el 2026-12-22 a las 09:20. Usa el id 30001.",
+      pista: "INSERT INTO citas (id, paciente_id, medico_id, fecha, hora, estado) VALUES (30001, 25, 4, '2026-12-22', '09:20', 'Programada');",
+      solution: "INSERT INTO citas (id, paciente_id, medico_id, fecha, hora, estado)\nVALUES (30001, 25, 4, '2026-12-22', '09:20', 'Programada');",
       check: function (db) {
-        const r = rows(db, 'SELECT paciente_id, medico_id, fecha, hora, estado FROM citas WHERE id = 2201');
-        if (!r.length) return bad('No existe la cita 2201.');
+        const r = rows(db, 'SELECT paciente_id, medico_id, fecha, hora, estado FROM citas WHERE id = 30001');
+        if (!r.length) return bad('No existe la cita 30001.');
         if (r[0].join('|') !== '25|4|2026-12-22|09:20|Programada') return bad('Algún dato de la cita no coincide con el enunciado.');
         return ok('Cita registrada.');
       }
@@ -310,11 +312,13 @@
   D.rrhh.preguntas = D.rrhh.preguntas.concat(extraRRHH);
   D.banco.preguntas = D.banco.preguntas.concat(extraBanco);
   Object.values(D).forEach(db => db.preguntas.forEach(q => { if (!q.topic) q.topic = MAP[q.id] || 'sel'; }));
-  D.mlb = { nombre: 'Béisbol MLB', resumen: 'Temporada 2026 de ejemplo: equipos, jugadores, 300 juegos, bateo y pitcheo por juego.', seed: SEEDS.mlb, preguntas: qMLB };
-  D.super = { nombre: 'Supermercado RD', resumen: 'Cadena de 8 tiendas en RD: productos, clientes de fidelidad, 2,600 ventas e inventario.', seed: SEEDS.super, preguntas: qSuper };
-  D.ecom = { nombre: 'E-commerce', resumen: 'Tienda en línea: clientes de 7 países, pedidos, envíos, devoluciones y reseñas.', seed: SEEDS.ecom, preguntas: qEcom };
-  D.clinica = { nombre: 'Clínica', resumen: 'Centro médico en Santiago: médicos, pacientes, 2,200 citas, diagnósticos y facturas.', seed: SEEDS.clinica, preguntas: qClin };
+  D.mlb = { nombre: 'Béisbol MLB', resumen: 'Temporada 2026 de ejemplo: equipos, jugadores, 300 juegos, bateo y pitcheo por juego.', preguntas: qMLB };
+  D.super = { nombre: 'Supermercado RD', resumen: 'Cadena de 8 tiendas en RD: productos, clientes de fidelidad, 2,600 ventas e inventario.', preguntas: qSuper };
+  D.ecom = { nombre: 'E-commerce', resumen: 'Tienda en línea: clientes de 7 países, pedidos, envíos, devoluciones y reseñas.', preguntas: qEcom };
+  D.clinica = { nombre: 'Clínica', resumen: 'Centro médico en Santiago: médicos, pacientes, 2,200 citas, diagnósticos y facturas.', preguntas: qClin };
   D.acero.nombre = 'Planta de acero'; D.rrhh.nombre = 'Recursos humanos'; D.banco.nombre = 'Banco y riesgo';
+  /* El nombre y la descripción de cada base salen de datos/*.js */
+  Object.keys(D).forEach(k => { const d = root.LABDATOS && root.LABDATOS[k]; if (d) { D[k].nombre = d.nombre; D[k].resumen = d.resumen; D[k].color = d.color; } });
   LAB.order = ['mlb', 'super', 'ecom', 'clinica', 'banco', 'rrhh', 'acero'];
   LAB.topics = TOPICS;
   if (typeof module !== 'undefined' && module.exports) module.exports = LAB;

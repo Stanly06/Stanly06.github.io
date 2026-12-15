@@ -1,0 +1,78 @@
+# Laboratorio de SQL
+
+Plataforma para aprender SQL desde cero hasta el nivel de una entrevista técnica de **Data Engineer senior**. Corre completa en el navegador, con SQLite compilado a WebAssembly ([sql.js](https://sql.js.org)): no necesita servidor ni instalación.
+
+**En vivo:** https://stanly06.github.io/sql-lab/
+
+## Qué incluye
+
+| | |
+|---|---|
+| Lecciones | 37, en 7 bloques: Empieza aquí, Fundamentos, Intermedio, Análisis avanzado, Data Engineering, Data Engineering senior y Entrevista técnica |
+| Retos | 239, que se verifican solos |
+| Bases de datos | 7, con cientos de miles de filas y "suciedad" realista (nulos, duplicados, formatos mezclados) |
+| Ayudas | Explicación línea por línea, glosario con definiciones al pasar el mouse, equivalencias con Databricks, Snowflake y SQL Server, modo entrevista con cronómetro y guía rápida |
+
+Cada lección sigue el mismo orden: **explicado fácil → sintaxis → qué significa cada parte → ejemplos para probar → lo mismo en otros motores → errores comunes → consejo de entrevista**.
+
+## Bases de datos
+
+| Base | Tablas principales | Filas (aprox.) |
+|---|---|---|
+| Béisbol MLB | equipos, jugadores, juegos, bateo, pitcheo | 2,430 juegos · 43,740 bateo |
+| Supermercado RD | tiendas, productos, clientes, ventas, venta_detalle, inventario | 60,000 ventas · 180,000 líneas |
+| E-commerce | clientes, pedidos, pedido_items, envíos, devoluciones, reseñas, cambios_pedidos (CDC), pedidos_stage (lote para MERGE) | 25,000 pedidos |
+| Clínica | médicos (3 niveles), pacientes, citas, diagnósticos, facturas | 30,000 citas |
+| Banco | clientes_banco, préstamos, pagos | 141,000 pagos |
+| Recursos Humanos | departamentos, empleados, historial_salarios (SCD 2), asistencia | 274,000 marcajes |
+| Acero | clientes, productos, órdenes, orden_detalle, lotes_produccion | 29,000 lotes |
+
+Todos los datos son sintéticos. Se generan en el navegador con una semilla fija, así que siempre salen iguales y cada reto tiene una sola respuesta correcta.
+
+## Estructura del código
+
+```
+sql-lab/
+├── index.html              Página y orden de carga de los scripts
+├── datos/                  Generadores de las 7 bases (uno por archivo)
+│   └── util.js             Semilla, nombres, fechas y carga rápida por lotes
+├── retos/                  Retos por base y por nivel
+│   ├── acero-rrhh-banco.js
+│   ├── mlb-super-ecom-clinica.js
+│   ├── avanzados.js        Nulos, EXISTS, ventanas, pivot, recursivas, UPSERT, triggers…
+│   ├── entrevista.js       Problemas clásicos de pruebas técnicas
+│   └── senior.js           Modelado, SCD, MERGE/CDC, planes, pruebas, lakehouse, pipelines
+├── lecciones/
+│   ├── lecciones.js        Fundamentos a Data Engineering
+│   ├── senior.js           Bloque senior y diseño de sistemas
+│   └── glosario.js
+├── motor/
+│   ├── sql-wasm.js/.wasm   SQLite en WebAssembly
+│   ├── motor.js            Crea cada base una vez, la clona y verifica respuestas
+│   └── explicar.js         Explicación línea por línea (reglas, sin IA)
+├── ui/
+│   ├── app.js              Interfaz: Aprender, Practicar y Libre
+│   └── estilos.css
+└── pruebas/
+    └── probar-todo.js      Prueba automática de los 239 retos y todos los ejemplos
+```
+
+## Cómo se verifica un reto
+
+- **Retos de consulta:** se ejecuta tu SQL y la solución sobre dos copias limpias de la base y se comparan los resultados (los decimales se redondean a 2 y el orden solo cuenta cuando el reto lo pide).
+- **Retos que modifican datos** (INSERT, MERGE, SCD, índices): la solución oficial se aplica en una copia de referencia y se comparan las tablas. Los retos de MERGE ejecutan tu script **dos veces** para comprobar que es idempotente. Los de índices leen `EXPLAIN QUERY PLAN`.
+
+Para que sea rápido con muchos datos, cada base se construye una sola vez (entre 0.1 y 0.6 segundos), se guarda en memoria como bytes y se clona en unos 2 ms cada vez que hace falta una copia limpia.
+
+## Pruebas
+
+```bash
+npm install sql.js
+node pruebas/probar-todo.js
+```
+
+La prueba resuelve cada reto con su solución, revisa que ningún resultado esperado esté vacío, que un script vacío no apruebe los retos de modificación y que todos los ejemplos de las lecciones se ejecuten.
+
+---
+
+Hecho por [Stanly Fernández](https://stanly06.github.io).

@@ -1,10 +1,10 @@
 /* Retos clásicos de entrevista técnica (tema 'entrevista'). */
 (function (root) {
   'use strict';
-  const LAB = root.LAB || require('./lab-lessons.js');
+  const LAB = root.LAB;
   const T = (id, nivel, enunciado, pista, expected, ordered) => ({ id, topic: 'entrevista', nivel, enunciado, pista, expected, ordered: !!ordered });
   const LINE = 'vd.cantidad * vd.precio_unitario * (1 - vd.descuento)';
-  LAB.topics.push(['entrevista', 'Retos de entrevista', 'Los problemas clásicos de las pruebas técnicas', 5]);
+  LAB.topics.push(['entrevista', 'Retos de entrevista', 'Los problemas clásicos de las pruebas técnicas', 6]);
   const add = {
     rrhh: [
       T('iv-1', 'Intermedio', 'Clásico #1: encuentra el segundo salario más alto de la empresa (un solo valor, sin contar repetidos del primero).', 'MAX(salario) WHERE salario < (SELECT MAX(salario) ...), o DENSE_RANK() = 2.', 'SELECT MAX(salario) FROM empleados WHERE salario < (SELECT MAX(salario) FROM empleados)'),

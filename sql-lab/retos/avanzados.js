@@ -1,7 +1,7 @@
 /* Temas avanzados del Laboratorio de SQL: análisis avanzado y Data Engineering. */
 (function (root) {
   'use strict';
-  const LAB = root.LAB || require('./lab-questions.js');
+  const LAB = root.LAB;
   const rows = (db, sql) => { const r = db.exec(sql); return r.length ? r[0].values : []; };
   const one = (db, sql) => { const r = rows(db, sql); return r.length ? r[0][0] : null; };
   const ok = msg => ({ ok: true, msg: msg || 'Correcto.' });

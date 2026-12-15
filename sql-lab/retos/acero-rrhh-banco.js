@@ -1,100 +1,18 @@
-/* Datos y retos del Laboratorio de SQL. Corre en el navegador y en Node (para pruebas). */
+/* ============================================================
+   retos/fundamentos-acero-rrhh-banco.js
+   Retos de las bases Acero, Recursos Humanos y Banco.
+   Cada reto tiene: id, enunciado, pista y la consulta esperada
+   (expected) o una función check() para retos que modifican datos.
+   ============================================================ */
 (function (root) {
   'use strict';
 
-  function mulberry(seed) {
-    return function () {
-      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const Q = v => v === null ? 'NULL' : (typeof v === 'number' ? String(v) : "'" + String(v).replace(/'/g, "''") + "'");
-  function ins(table, cols, rows) {
-    const out = [];
-    for (let i = 0; i < rows.length; i += 40) {
-      const ch = rows.slice(i, i + 40);
-      out.push('INSERT INTO ' + table + ' (' + cols.join(', ') + ') VALUES\n' + ch.map(r => '(' + r.map(Q).join(', ') + ')').join(',\n') + ';');
-    }
-    return out.join('\n');
-  }
-  const dayFrom = (y, m, d, n) => new Date(Date.UTC(y, m - 1, d) + n * 864e5).toISOString().slice(0, 10);
-  const r1 = x => Math.round(x * 10) / 10;
-  const r2 = x => Math.round(x * 100) / 100;
   const rows = (db, sql) => { const r = db.exec(sql); return r.length ? r[0].values : []; };
   const one = (db, sql) => { const r = rows(db, sql); return r.length ? r[0][0] : null; };
   const ok = msg => ({ ok: true, msg: msg || 'Correcto.' });
   const bad = msg => ({ ok: false, msg });
 
   /* ------------------------------------------------------------------ ACERO */
-  function seedAcero() {
-    const R = mulberry(2026);
-    const clientes = [
-      [1, 'Constructora Yaque', 'Santiago', 'Construcción'],
-      [2, 'Ferretería Central Santiago', 'Santiago', 'Ferretería'],
-      [3, 'Ingeniería Norte SRL', 'Santiago', 'Construcción'],
-      [4, 'Aceros del Valle', 'La Vega', 'Industria'],
-      [5, 'Grupo Vial Atlántico', 'Puerto Plata', 'Construcción'],
-      [6, 'Edificaciones Bonao', 'Bonao', 'Construcción'],
-      [7, 'Metalmecánica Moca', 'Moca', 'Industria'],
-      [8, 'Ferrocentro Baní', 'Baní', 'Ferretería'],
-      [9, 'Obras Públicas Regionales', 'Santo Domingo', 'Gobierno'],
-      [10, 'Industrias Los Jardines', 'San Francisco de Macorís', 'Industria'],
-      [11, 'Construcciones Samaná', 'Samaná', 'Construcción'],
-      [12, 'Depósito Sur', 'Azua', 'Ferretería']
-    ];
-    const productos = [
-      [1, 'Varilla 3/8 pulg', 'Varillas', 745.5],
-      [2, 'Varilla 1/2 pulg', 'Varillas', 752.0],
-      [3, 'Varilla 5/8 pulg', 'Varillas', 768.25],
-      [4, 'Alambrón 5.5 mm', 'Alambrón', 690.0],
-      [5, 'Perfil angular 2 pulg', 'Perfiles', 812.4],
-      [6, 'Perfil tubular 4x4', 'Perfiles', 889.9],
-      [7, 'Malla electrosoldada', 'Mallas', 725.3],
-      [8, 'Viga IPE 200', 'Perfiles', 934.75]
-    ];
-    const estadoDe = r => r < 0.6 ? 'Entregada' : r < 0.75 ? 'Pendiente' : r < 0.9 ? 'En producción' : 'Cancelada';
-    let ords = [];
-    for (let i = 0; i < 60; i++) {
-      ords.push([1 + Math.floor(R() * 10), dayFrom(2026, 1, 1, Math.floor(R() * 330)), estadoDe(R())]);
-    }
-    ords.sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
-    const ordenes = ords.map((o, i) => [i + 1, o[0], o[1], o[2]]);
-    const detalle = [];
-    let did = 1;
-    ordenes.forEach(o => {
-      const n = 1 + Math.floor(R() * 4);
-      const pool = [1, 2, 3, 4, 5, 6, 7, 8];
-      for (let k = 0; k < n; k++) {
-        const idx = Math.floor(R() * pool.length);
-        const p = pool.splice(idx, 1)[0];
-        detalle.push([did++, o[0], p, r1(5 + R() * 45)]);
-      }
-    });
-    const lotes = [];
-    let lid = 1;
-    for (let p = 1; p <= 8; p++) {
-      for (let k = 0; k < 12; k++) {
-        const prod = r2(20 + R() * 60);
-        lotes.push([lid++, p, dayFrom(2026, 8, 1, k * 7 + p), ['Mañana', 'Tarde', 'Noche'][(k + p) % 3], prod, r2(prod * (0.005 + R() * 0.04))]);
-      }
-    }
-    return [
-      'CREATE TABLE clientes (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, ciudad TEXT, sector TEXT);',
-      'CREATE TABLE productos (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, categoria TEXT, precio_tonelada REAL);',
-      'CREATE TABLE ordenes (id INTEGER PRIMARY KEY, cliente_id INTEGER REFERENCES clientes(id), fecha TEXT, estado TEXT);',
-      'CREATE TABLE orden_detalle (id INTEGER PRIMARY KEY, orden_id INTEGER REFERENCES ordenes(id), producto_id INTEGER REFERENCES productos(id), toneladas REAL);',
-      'CREATE TABLE lotes_produccion (id INTEGER PRIMARY KEY, producto_id INTEGER REFERENCES productos(id), fecha TEXT, turno TEXT, toneladas_producidas REAL, toneladas_defectuosas REAL);',
-      'CREATE TABLE temp_pruebas (id INTEGER PRIMARY KEY, nota TEXT);',
-      ins('clientes', ['id', 'nombre', 'ciudad', 'sector'], clientes),
-      ins('productos', ['id', 'nombre', 'categoria', 'precio_tonelada'], productos),
-      ins('ordenes', ['id', 'cliente_id', 'fecha', 'estado'], ordenes),
-      ins('orden_detalle', ['id', 'orden_id', 'producto_id', 'toneladas'], detalle),
-      ins('lotes_produccion', ['id', 'producto_id', 'fecha', 'turno', 'toneladas_producidas', 'toneladas_defectuosas'], lotes),
-      ins('temp_pruebas', ['id', 'nota'], [[1, 'borrar'], [2, 'borrar'], [3, 'borrar']])
-    ].join('\n');
-  }
 
   const qAcero = [
     {
@@ -129,9 +47,9 @@
     },
     {
       id: 'ac-6', nivel: 'Intermedio', tema: 'HAVING',
-      enunciado: 'Muestra los clientes con más de 6 órdenes: nombre y cantidad de órdenes.',
-      pista: 'HAVING filtra después de agrupar: HAVING COUNT(*) > 6.',
-      expected: 'SELECT c.nombre, COUNT(*) FROM clientes c JOIN ordenes o ON o.cliente_id = c.id GROUP BY c.id HAVING COUNT(*) > 6'
+      enunciado: 'Muestra los clientes con más de 60 órdenes: nombre y cantidad de órdenes.',
+      pista: 'HAVING filtra después de agrupar: HAVING COUNT(*) > 60.',
+      expected: 'SELECT c.nombre, COUNT(*) FROM clientes c JOIN ordenes o ON o.cliente_id = c.id GROUP BY c.id HAVING COUNT(*) > 60'
     },
     {
       id: 'ac-7', nivel: 'Intermedio', tema: 'LEFT JOIN',
@@ -239,52 +157,6 @@
   ];
 
   /* ------------------------------------------------------------------- RRHH */
-  function seedRRHH() {
-    const R = mulberry(77);
-    const deptos = [
-      [1, 'Producción', 'Santiago'], [2, 'Calidad', 'Santiago'], [3, 'Mantenimiento', 'Santiago'],
-      [4, 'Logística', 'La Vega'], [5, 'Finanzas', 'Santo Domingo'], [6, 'Datos y TI', 'Santiago']
-    ];
-    const plan = [[1, 9], [2, 6], [3, 5], [4, 4], [5, 3], [6, 3]];
-    const puestos = {
-      1: ['Supervisor de producción', 'Operador de línea', 'Operador de corte', 'Soldador', 'Auxiliar de producción'],
-      2: ['Gerente de calidad', 'Inspector de calidad', 'Auditor de calidad', 'Analista de laboratorio'],
-      3: ['Jefe de mantenimiento', 'Técnico mecánico', 'Técnico eléctrico'],
-      4: ['Coordinador de logística', 'Despachador', 'Chofer', 'Auxiliar de almacén'],
-      5: ['Gerente financiero', 'Contador', 'Analista de costos'],
-      6: ['Líder de datos', 'Analista de datos', 'Soporte técnico']
-    };
-    const nombres = ['Carlos', 'María', 'José', 'Ana', 'Luis', 'Carmen', 'Pedro', 'Rosa', 'Juan', 'Laura', 'Miguel', 'Sofía', 'Rafael', 'Elena', 'Andrés', 'Patricia', 'Fernando', 'Daniela', 'Ricardo', 'Yaneris', 'Héctor', 'Lucía', 'Víctor', 'Mariela', 'Samuel', 'Noelia', 'Omar', 'Karla', 'Esteban', 'Idalia'];
-    const apellidos = ['Pérez', 'Rodríguez', 'Martínez', 'García', 'Santos', 'Díaz', 'Reyes', 'Peña', 'Cruz', 'Almonte', 'Rosario', 'Núñez', 'Taveras', 'Polanco', 'Guzmán', 'Báez', 'Disla', 'Ventura', 'Mejía', 'Tejada', 'Colón', 'Batista', 'Cabrera', 'Jiménez', 'Ramírez'];
-    const emp = [];
-    let id = 1;
-    plan.forEach(([d, n]) => {
-      const headId = id;
-      for (let k = 0; k < n; k++) {
-        const salario = 28000 + ((id * 7919) % 152000) + (k === 0 ? 40000 : 0);
-        const ingreso = dayFrom(2015, 1, 1, Math.floor(R() * 4000));
-        emp.push([id, nombres[(id - 1) % nombres.length] + ' ' + apellidos[(id * 7) % apellidos.length], d, puestos[d][k === 0 ? 0 : 1 + ((k - 1) % (puestos[d].length - 1))], salario, ingreso, k === 0 ? null : headId]);
-        id++;
-      }
-    });
-    const asis = [];
-    let aid = 1;
-    const dias = [];
-    for (let n = 0; dias.length < 20; n++) {
-      const f = new Date(Date.UTC(2026, 10, 2) + n * 864e5);
-      const w = f.getUTCDay();
-      if (w !== 0 && w !== 6) dias.push(f.toISOString().slice(0, 10));
-    }
-    emp.forEach(e => dias.forEach(f => asis.push([aid++, e[0], f, 7 + Math.floor(R() * 8) * 0.5])));
-    return [
-      'CREATE TABLE departamentos (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, ciudad TEXT);',
-      'CREATE TABLE empleados (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, depto_id INTEGER REFERENCES departamentos(id), puesto TEXT, salario REAL, fecha_ingreso TEXT, jefe_id INTEGER REFERENCES empleados(id));',
-      'CREATE TABLE asistencia (id INTEGER PRIMARY KEY, empleado_id INTEGER REFERENCES empleados(id), fecha TEXT, horas_trabajadas REAL);',
-      ins('departamentos', ['id', 'nombre', 'ciudad'], deptos),
-      ins('empleados', ['id', 'nombre', 'depto_id', 'puesto', 'salario', 'fecha_ingreso', 'jefe_id'], emp),
-      ins('asistencia', ['id', 'empleado_id', 'fecha', 'horas_trabajadas'], asis)
-    ].join('\n');
-  }
 
   const qRRHH = [
     {
@@ -307,9 +179,9 @@
     },
     {
       id: 'rh-4', nivel: 'Intermedio', tema: 'HAVING',
-      enunciado: 'Muestra los departamentos con más de 4 empleados: nombre y cantidad.',
-      pista: 'HAVING COUNT(*) > 4.',
-      expected: 'SELECT d.nombre, COUNT(*) FROM departamentos d JOIN empleados e ON e.depto_id = d.id GROUP BY d.id HAVING COUNT(*) > 4'
+      enunciado: 'Muestra los departamentos con más de 100 empleados: nombre y cantidad.',
+      pista: 'HAVING COUNT(*) > 100.',
+      expected: 'SELECT d.nombre, COUNT(*) FROM departamentos d JOIN empleados e ON e.depto_id = d.id GROUP BY d.id HAVING COUNT(*) > 100'
     },
     {
       id: 'rh-5', nivel: 'Intermedio', tema: 'Auto-JOIN',
@@ -337,9 +209,9 @@
     },
     {
       id: 'rh-9', nivel: 'Avanzado', tema: 'JOIN, WHERE y HAVING juntos',
-      enunciado: 'Encuentra los empleados con 9 o más días en que trabajaron más de 9 horas. Muestra nombre y cantidad de días.',
+      enunciado: 'Encuentra los empleados con 25 o más días en que trabajaron más de 9 horas. Muestra nombre y cantidad de días.',
       pista: 'Une asistencia con empleados, filtra horas_trabajadas > 9 con WHERE, agrupa y filtra el conteo con HAVING.',
-      expected: 'SELECT e.nombre, COUNT(*) FROM asistencia a JOIN empleados e ON e.id = a.empleado_id WHERE a.horas_trabajadas > 9 GROUP BY e.id HAVING COUNT(*) >= 9'
+      expected: 'SELECT e.nombre, COUNT(*) FROM asistencia a JOIN empleados e ON e.id = a.empleado_id WHERE a.horas_trabajadas > 9 GROUP BY e.id HAVING COUNT(*) >= 25'
     },
     {
       id: 'rh-10', nivel: 'Avanzado', tema: 'UPDATE con subconsulta',
@@ -372,52 +244,6 @@
   ];
 
   /* ------------------------------------------------------------------ BANCO */
-  function seedBanco() {
-    const R = mulberry(515);
-    const nombres = ['Ana Beltré', 'Carlos Medina', 'Luisa Fermín', 'Pedro Santana', 'Rosa Veras', 'Juan Del Rosario', 'Marta Lantigua', 'Raúl Espinal', 'Daniela Ortiz', 'Félix Acosta', 'Carolina Paulino', 'Héctor Matos', 'Yadira Féliz', 'Samuel Pichardo', 'Noelia Castillo', 'Rubén Tavárez', 'Ivelisse Germán', 'Orlando Franco', 'Milagros Henríquez', 'Edwin Valdez', 'Josefina Abreu', 'Ramón Lora', 'Gisela Montero', 'Teófilo Brito', 'Nancy Sención'];
-    const ciudades = ['Santiago', 'Santo Domingo', 'La Vega', 'Puerto Plata', 'Moca', 'San Francisco de Macorís'];
-    const clientes = nombres.map((n, i) => [i + 1, n, ciudades[i % ciudades.length], Math.round((25000 + R() * 155000) / 100) * 100, 450 + Math.floor(R() * 370)]);
-    const tipos = [['Personal', 50000, 350000, 18, 28], ['Vehículo', 400000, 1100000, 11, 16], ['Hipotecario', 2000000, 5500000, 8, 11]];
-    const prest = [];
-    const pagos = [];
-    let pid = 1;
-    let gid = 1;
-    let forzados = 0;
-    for (let i = 0; i < 40; i++) {
-      const cli = clientes[Math.floor(R() * 22)];
-      const t = tipos[Math.floor(R() * 3)];
-      const monto = Math.round((t[1] + R() * (t[2] - t[1])) / 1000) * 1000;
-      const tasa = r2(t[3] + R() * (t[4] - t[3]));
-      const plazo = [12, 24, 36, 48, 60][Math.floor(R() * 5)] * (t[0] === 'Hipotecario' ? 4 : 1);
-      const base = Math.floor(R() * 600);
-      const desde = dayFrom(2024, 3, 1, base);
-      const pm = (600 - cli[4] + 450) / 1200; // mayor probabilidad de mora con score bajo
-      const rr = R();
-      const estado = rr < pm * 0.35 ? 'Mora' : (rr > 0.8 ? 'Pagado' : 'Vigente');
-      prest.push([pid, cli[0], monto, tasa, plazo, desde, t[0], estado]);
-      const n = 4 + Math.floor(R() * 8);
-      const forzar = estado !== 'Mora' && forzados < 2 && pid >= 5;
-      if (forzar) forzados++;
-      const cuota = r2(monto / plazo + monto * tasa / 1200);
-      for (let k = 1; k <= n; k++) {
-        let atraso = 0;
-        const x = R();
-        if (estado === 'Mora') atraso = x < 0.55 ? Math.floor(R() * 75) + 5 : 0;
-        else atraso = x < 0.12 ? Math.floor(R() * 8) : 0;
-        if (forzar && k === 2) atraso = 45;
-        pagos.push([gid++, pid, dayFrom(2024, 3, 1, base + 30 * k + atraso), r2(cuota * (0.98 + R() * 0.04)), atraso]);
-      }
-      pid++;
-    }
-    return [
-      'CREATE TABLE clientes_banco (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, ciudad TEXT, ingreso_mensual REAL, score INTEGER);',
-      'CREATE TABLE prestamos (id INTEGER PRIMARY KEY, cliente_id INTEGER REFERENCES clientes_banco(id), monto REAL, tasa_anual REAL, plazo_meses INTEGER, fecha_desembolso TEXT, tipo TEXT, estado TEXT);',
-      'CREATE TABLE pagos (id INTEGER PRIMARY KEY, prestamo_id INTEGER REFERENCES prestamos(id), fecha TEXT, monto REAL, dias_atraso INTEGER);',
-      ins('clientes_banco', ['id', 'nombre', 'ciudad', 'ingreso_mensual', 'score'], clientes),
-      ins('prestamos', ['id', 'cliente_id', 'monto', 'tasa_anual', 'plazo_meses', 'fecha_desembolso', 'tipo', 'estado'], prest),
-      ins('pagos', ['id', 'prestamo_id', 'fecha', 'monto', 'dias_atraso'], pagos)
-    ].join('\n');
-  }
 
   const qBanco = [
     {
@@ -493,15 +319,15 @@
     },
     {
       id: 'bk-11', nivel: 'Avanzado', tema: 'INSERT en dos tablas',
-      enunciado: "Inserta el cliente id 100, 'Cliente Demo', ciudad Santiago, ingreso 80000, score 700. Luego inserta para él un préstamo Personal de 100000 a 12 meses, tasa 20, estado Vigente, desembolsado el 2026-12-01.",
-      pista: 'Primero el cliente (por la llave foránea) y después el préstamo, con cliente_id = 100.',
-      solution: "INSERT INTO clientes_banco (id, nombre, ciudad, ingreso_mensual, score)\nVALUES (100, 'Cliente Demo', 'Santiago', 80000, 700);\nINSERT INTO prestamos (cliente_id, monto, tasa_anual, plazo_meses, fecha_desembolso, tipo, estado)\nVALUES (100, 100000, 20, 12, '2026-12-01', 'Personal', 'Vigente');",
+      enunciado: "Inserta el cliente id 3001, 'Cliente Demo', ciudad Santiago, ingreso 80000, score 700. Luego inserta para él un préstamo Personal de 100000 a 12 meses, tasa 20, estado Vigente, desembolsado el 2026-12-01.",
+      pista: 'Primero el cliente (por la llave foránea) y después el préstamo, con cliente_id = 3001.',
+      solution: "INSERT INTO clientes_banco (id, nombre, ciudad, ingreso_mensual, score)\nVALUES (3001, 'Cliente Demo', 'Santiago', 80000, 700);\nINSERT INTO prestamos (cliente_id, monto, tasa_anual, plazo_meses, fecha_desembolso, tipo, estado)\nVALUES (3001, 100000, 20, 12, '2026-12-01', 'Personal', 'Vigente');",
       check: function (db) {
-        const c = rows(db, "SELECT nombre, ciudad, ingreso_mensual, score FROM clientes_banco WHERE id = 100");
-        if (!c.length) return bad('No existe el cliente con id 100.');
+        const c = rows(db, "SELECT nombre, ciudad, ingreso_mensual, score FROM clientes_banco WHERE id = 3001");
+        if (!c.length) return bad('No existe el cliente con id 3001.');
         if (c[0][0] !== 'Cliente Demo' || c[0][1] !== 'Santiago' || c[0][2] !== 80000 || c[0][3] !== 700) return bad('Los datos del cliente no coinciden con el enunciado.');
-        const p = rows(db, "SELECT monto, tasa_anual, plazo_meses, fecha_desembolso, tipo, estado FROM prestamos WHERE cliente_id = 100");
-        if (!p.length) return bad('El cliente 100 no tiene préstamo.');
+        const p = rows(db, "SELECT monto, tasa_anual, plazo_meses, fecha_desembolso, tipo, estado FROM prestamos WHERE cliente_id = 3001");
+        if (!p.length) return bad('El cliente 3001 no tiene préstamo.');
         const x = p[0];
         if (x[0] !== 100000 || x[1] !== 20 || x[2] !== 12 || x[3] !== '2026-12-01' || x[4] !== 'Personal' || x[5] !== 'Vigente') return bad('Los datos del préstamo no coinciden con el enunciado.');
         return ok('Cliente y préstamo insertados correctamente.');
@@ -513,18 +339,15 @@
     dbs: {
       acero: {
         nombre: 'Acero Industrial',
-        resumen: 'Ventas y producción de una planta siderúrgica: clientes, productos, órdenes, detalle y lotes.',
-        seed: seedAcero, preguntas: qAcero
+        resumen: 'Ventas y producción de una planta siderúrgica: clientes, productos, órdenes, detalle y lotes.', preguntas: qAcero
       },
       rrhh: {
         nombre: 'Recursos Humanos',
-        resumen: 'Plantilla de una empresa: departamentos, empleados con jefe, salarios y asistencia diaria.',
-        seed: seedRRHH, preguntas: qRRHH
+        resumen: 'Plantilla de una empresa: departamentos, empleados con jefe, salarios y asistencia diaria.', preguntas: qRRHH
       },
       banco: {
         nombre: 'Banco y riesgo',
-        resumen: 'Cartera de préstamos: clientes con score, préstamos por tipo y pagos con días de atraso.',
-        seed: seedBanco, preguntas: qBanco
+        resumen: 'Cartera de préstamos: clientes con score, préstamos por tipo y pagos con días de atraso.', preguntas: qBanco
       }
     }
   };
