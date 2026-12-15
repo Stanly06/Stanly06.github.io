@@ -451,3 +451,7 @@ html:not(.motion) .w{opacity:1}
 @media (hover:none){.open-hint{opacity:1;transform:none}}
 button.shots{color:var(--bone);cursor:zoom-in;z-index:2}
 button.shots:hover{border-color:rgba(237,234,227,.4)}
+/* view diploma / certificate */
+.cert-view{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(237,234,227,.04);color:var(--bone);font:600 13px var(--f-b);cursor:zoom-in;transition:border-color .2s,background .2s}
+.cert-view:hover{border-color:var(--sea);background:rgba(25,211,197,.08)}
+.cert-view svg{flex:none}
