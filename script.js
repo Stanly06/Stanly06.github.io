@@ -219,3 +219,6 @@
 
   window.addEventListener('load', function () { ScrollTrigger.refresh(); });
 })();
+
+/* Cerrar el menú Labs al hacer clic fuera y medir qué laboratorio se abre */
+document.addEventListener('click',function(e){var d=document.querySelector('details.labs-dd[open]');if(d&&!d.contains(e.target))d.removeAttribute('open');var a=e.target.closest&&e.target.closest('.labs-dd-menu a');if(a&&typeof gtag==='function')gtag('event','lab_open',{lab:a.getAttribute('href')});});

@@ -16,7 +16,7 @@
   try { var old = JSON.parse(localStorage.getItem('sf-sqllab-v2') || 'null'); if (old && old.solved) st.solved = old.solved; } catch (e) {}
   try { Object.assign(st, JSON.parse(localStorage.getItem(STORE) || '{}') || {}); } catch (e) {}
   if (!LAB.dbs[st.db]) st.db = 'super';
-  if (!LAB.lessons[st.lesson] && st.lesson !== 'glosario') st.lesson = 'intro';
+  if (!LAB.lessons[st.lesson] && st.lesson !== 'glosario' && st.lesson !== 'progreso') st.lesson = 'intro';
   function save() { try { localStorage.setItem(STORE, JSON.stringify({ solved: st.solved, drafts: st.drafts, read: st.read, db: st.db, topic: st.topic, level: st.level, q: st.q, lesson: st.lesson, view: st.view, lang: st.lang })); } catch (e) {} }
   var SQL = null, db = null, libre = {}, shown = {}, timer = null, tLeft = 0;
   var $ = function (id) { return document.getElementById(id); };
@@ -36,8 +36,14 @@
 
   var ALL = []; LAB.order.forEach(function (k) { LAB.dbs[k].preguntas.forEach(function (q) { q.db = k; ALL.push(q); }); });
   var LESSONS = []; LAB.path.forEach(function (p) { p.items.forEach(function (i) { LESSONS.push(i); }); });
-  $('sRetos').textContent = ALL.length; $('sDbs').textContent = LAB.order.length; $('sTopics').textContent = LESSONS.length;
+  $('sRetos').textContent = ALL.length; $('sTopics').textContent = LESSONS.length;
   function doneCount(list) { return list.filter(function (q) { return st.solved[q.id]; }).length; }
+  /* Progreso: leer una lección = 1 punto; cada reto resuelto = 1 punto */
+  function puntos(items) {
+    var hechos = 0, total = 0;
+    items.forEach(function (id) { var qs = byTopic(id); total += 1 + qs.length; hechos += (st.read[id] ? 1 : 0) + doneCount(qs); });
+    return { hechos: hechos, total: total, pct: total ? Math.round(hechos * 100 / total) : 0 };
+  }
   function byTopic(t) { return ALL.filter(function (q) { return q.topic === t; }); }
 
   /* plantillas */
@@ -100,7 +106,7 @@
       b.addEventListener('click', function () { if (k !== st.db) switchDb(k); });
       nav.appendChild(b);
     });
-    $('sDone').textContent = doneCount(ALL);
+    $('sDone').textContent = doneCount(ALL); $('sPct').textContent = puntos(LESSONS).pct + '%';
   }
   function switchDb(k, keepQ) { keepDraft(); st.db = k; if (!keepQ) st.q = null; save(); msg('', 'Preparando ' + LAB.dbs[k].nombre + '…', 'La primera vez que abres una base se generan sus datos (menos de un segundo).'); setTimeout(loadDb, 30); }
 
@@ -108,7 +114,7 @@
   function renderPath() {
     var ol = $('path'); clear(ol); var nread = 0;
     LAB.path.forEach(function (blk) {
-      var h = el('li', 'blk'); h.appendChild(document.createTextNode(blk.t)); h.appendChild(el('i')); ol.appendChild(h);
+      var h = el('li', 'blk'); h.appendChild(document.createTextNode(blk.t)); h.appendChild(el('span', 'blkpct', puntos(blk.items).pct + '%')); h.appendChild(el('i')); ol.appendChild(h);
       blk.items.forEach(function (id) {
         var qs = byTopic(id), d = doneCount(qs), lesson = LAB.lessons[id];
         if (st.read[id]) nread++;
@@ -121,11 +127,37 @@
         li.appendChild(b); ol.appendChild(li);
       });
     });
-    $('pathTx').textContent = nread + '/' + LESSONS.length;
+    $('sPct').textContent = puntos(LESSONS).pct + '%';
   }
   function openLesson(id, noScroll) {
     st.lesson = id; st.read[id] = true; st.view = 'learn'; save(); track('sql_lab_lesson', { leccion: id });
     applyView(); if (!noScroll) $('lessonCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function barra(pct) { var b = el('span', 'pg-bar'), i = el('i'); i.style.width = pct + '%'; b.appendChild(i); return b; }
+  function renderProgress() {
+    var c = $('lessonCard'); clear(c);
+    var tot = puntos(LESSONS), leidas = LESSONS.filter(function (i) { return st.read[i]; }).length;
+    c.appendChild(el('span', 'kick', 'Tu avance')); c.appendChild(el('h3', '', 'Mi progreso'));
+    var top = el('div', 'pg-top'), ring = el('div', 'ring'); ring.style.setProperty('--p', tot.pct); ring.appendChild(el('b', '', tot.pct + '%')); top.appendChild(ring);
+    var k = el('div', 'pg-kpis');
+    [[leidas + '/' + LESSONS.length, 'lecciones leídas'], [doneCount(ALL) + '/' + ALL.length, 'retos resueltos'], [LAB.path.filter(function (p) { return puntos(p.items).pct === 100; }).length + '/' + LAB.path.length, 'bloques al 100%']].forEach(function (x) { var d = el('div'); d.appendChild(el('b', '', x[0])); d.appendChild(el('span', '', x[1])); k.appendChild(d); });
+    top.appendChild(k); c.appendChild(top);
+    c.appendChild(el('p', 'note', 'Cada lección cuenta 1 punto al leerla y cada reto resuelto cuenta 1 punto. El porcentaje de un bloque suma sus lecciones y retos. Toca un bloque para ver el detalle.'));
+    LAB.path.forEach(function (blk) {
+      var p = puntos(blk.items), d = el('details', 'pg-blk'); if (p.pct > 0 && p.pct < 100) d.open = true;
+      var s = el('summary'); s.appendChild(el('span', '', blk.t)); s.appendChild(barra(p.pct)); s.appendChild(el('span', 'pg-pct', p.pct + '%')); d.appendChild(s);
+      blk.items.forEach(function (id) {
+        var qs = byTopic(id), pp = puntos([id]), r = el('div', 'pg-row');
+        r.appendChild(el('span', '', st.read[id] ? '✓' : '·'));
+        var nb = el('button', '', lessonName(id)); nb.type = 'button'; nb.addEventListener('click', function () { openLesson(id); }); r.appendChild(nb);
+        r.appendChild(el('small', '', qs.length ? doneCount(qs) + '/' + qs.length + ' retos' : 'teoría'));
+        r.appendChild(barra(pp.pct)); r.appendChild(el('span', 'pg-pct', pp.pct + '%'));
+        d.appendChild(r);
+      });
+      c.appendChild(d);
+    });
+    var sig = LESSONS.filter(function (i) { return puntos([i]).pct < 100; })[0];
+    if (sig) { var f = el('div', 'lfoot'); f.appendChild(btn('ver', 'Seguir donde quedé: ' + lessonName(sig) + ' →', 'Continue →', function () { if (st.read[sig] && byTopic(sig).length) practiceTopic(sig); else openLesson(sig); })); c.appendChild(f); }
   }
   function renderGlossary() {
     var c = $('lessonCard'); clear(c);
@@ -143,6 +175,7 @@
   }
   function renderLesson() {
     if (st.lesson === 'glosario') { renderGlossary(); return; }
+    if (st.lesson === 'progreso') { renderProgress(); return; }
     var c = $('lessonCard'); clear(c); var id = st.lesson, Ls = LAB.lessons[id]; if (!Ls) return;
     var blk = LAB.path.filter(function (p) { return p.items.indexOf(id) >= 0; })[0];
     var k = el('span', 'kick', (blk ? blk.t : '') + ' · Lección ' + (LESSONS.indexOf(id) + 1) + ' de ' + LESSONS.length); c.appendChild(k);
@@ -372,6 +405,8 @@
       setEditor(libre[st.db]); renderCard();
     }
   }
+  $('btnProg').addEventListener('click', function () { if (st.view !== 'learn') { st.view = 'learn'; applyView(); } st.lesson = 'progreso'; save(); renderPath(); renderLesson(); $('lessonCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  document.addEventListener('click', function (e) { var d = document.querySelector('details.labs[open]'); if (d && !d.contains(e.target)) d.removeAttribute('open'); });
   $('btnGlos').addEventListener('click', function () { if (st.view !== 'learn') { st.view = 'learn'; applyView(); } st.lesson = 'glosario'; save(); renderPath(); renderLesson(); $('lessonCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('mLearn').addEventListener('click', function () { if (st.view !== 'learn') setView('learn'); });
   $('mRetos').addEventListener('click', function () { if (st.view !== 'retos') setView('retos'); });

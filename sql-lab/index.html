@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ui/estilos.css?v=20261215a">
+<link rel="stylesheet" href="ui/estilos.css?v=20261215b">
 </head>
 <body>
 <header class="bar">
@@ -24,6 +24,9 @@
   <span class="crumb"><span data-l="es">Laboratorio de SQL</span><span data-l="en">SQL Lab</span></span>
   <span class="sp"></span>
   <div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-set-lang="en" aria-pressed="false">EN</button><button type="button" data-set-lang="es" aria-pressed="true">ES</button></div>
+  <details class="labs"><summary class="pill">Labs ▾</summary>
+    <div class="labs-menu"><a href="../sql-lab/" aria-current="page"><b>SQL Lab</b><small>SQL de cero a entrevista</small></a><a href="../python-lab/"><b>Python Lab</b><small>Python, pandas y Data Engineering</small></a></div>
+  </details>
   <button type="button" class="pill" id="btnTour"><span data-l="es">Guía rápida</span><span data-l="en">Quick tour</span></button>
   <a class="pill" href="../"><span data-l="es">← Portafolio</span><span data-l="en">← Portfolio</span></a>
 </header>
@@ -36,7 +39,7 @@
   </div>
   <div class="stats">
     <div class="stat"><b id="sRetos">210</b><span data-l="es">retos</span><span data-l="en">challenges</span></div>
-    <div class="stat"><b id="sDbs">7</b><span data-l="es">bases</span><span data-l="en">databases</span></div>
+    <div class="stat"><b id="sPct">0%</b><span data-l="es">tu avance</span><span data-l="en">progress</span></div>
     <div class="stat"><b id="sTopics">26</b><span data-l="es">lecciones</span><span data-l="en">lessons</span></div>
     <div class="stat"><b id="sDone">0</b><span data-l="es">resueltos</span><span data-l="en">solved</span></div>
   </div>
@@ -52,7 +55,7 @@
       <button type="button" id="mLibre" aria-pressed="false"><span data-l="es">Libre</span><span data-l="en">Free</span></button>
     </div>
     <section class="card" id="pathCard" style="flex:1">
-      <h2><span><span data-l="es">Ruta de aprendizaje</span><span data-l="en">Learning path</span></span><span style="display:flex;gap:8px;align-items:center"><button type="button" class="chip" id="btnGlos">📘 <span data-l="es">Glosario</span><span data-l="en">Glossary</span></button><span id="pathTx" class="mini"></span></span></h2>
+      <h2><span><span data-l="es">Ruta de aprendizaje</span><span data-l="en">Learning path</span></span><span style="display:flex;gap:8px;align-items:center"><button type="button" class="chip" id="btnProg">📊 <span data-l="es">Progreso</span><span data-l="en">Progress</span></button><button type="button" class="chip" id="btnGlos">📘 <span data-l="es">Glosario</span><span data-l="en">Glossary</span></button></span></h2>
       <ol class="path" id="path"></ol>
     </section>
     <section class="card" id="listCard" style="flex:1">
@@ -130,6 +133,6 @@
 <script src="motor/motor.js?v=20261215a"></script>
 <script src="motor/explicar.js?v=20261215a"></script>
 <!-- 4. Interfaz -->
-<script src="ui/app.js?v=20261215a"></script>
+<script src="ui/app.js?v=20261215b"></script>
 </body>
 </html>

@@ -459,3 +459,13 @@ button.shots:hover{border-color:rgba(237,234,227,.4)}
 .lab-pill{display:inline-flex;align-items:center;gap:6px;color:var(--sea);border-color:rgba(25,211,197,.45)}
 .lab-pill:hover{background:rgba(25,211,197,.1)}
 @media (max-width:420px){.lab-pill{padding-left:10px;padding-right:10px}}
+
+.labs-dd{position:relative}
+.labs-dd summary{list-style:none;cursor:pointer}
+.labs-dd summary::-webkit-details-marker{display:none}
+.dd-car{font-size:10px;opacity:.8}
+.labs-dd-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:240px;display:grid;gap:4px;padding:6px;border-radius:14px;background:#111215;border:1px solid rgba(237,234,227,.22);box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.labs-dd-menu a{display:grid;gap:2px;padding:9px 11px;border-radius:10px;text-decoration:none;color:var(--bone)}
+.labs-dd-menu a:hover{background:rgba(25,211,197,.1)}
+.labs-dd-menu b{font:700 14px var(--f-b)}
+.labs-dd-menu small{color:#8D8A84;font-size:12px}
