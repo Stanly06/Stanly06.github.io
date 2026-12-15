@@ -167,7 +167,12 @@ html:not(.motion) .w{opacity:1}
 .scene-nums small{display:block;margin-top:6px;font:500 12px var(--f-m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);max-width:140px}
 .scene-links{display:flex;flex-wrap:wrap;gap:10px}
 .lnk{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);font:600 14px var(--f-b);transition:border-color .3s,background .3s,color .3s}
-.lnk:first-child{background:var(--c);color:var(--ink);border-color:var(--c)}
+.lnk.primary{background:var(--c);color:var(--ink);border-color:var(--c)}
+.lnk.primary:hover{filter:brightness(1.08)}
+#nf .lnk.primary{color:#fff}
+#nf .pj-ic{background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.pj-ic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.pj-ic .ti{width:16px;height:16px;margin:0}
 .lnk:hover{border-color:var(--c)}
 .lnk svg{width:14px;height:14px}
 .more{padding:100px var(--pad) 40px}
