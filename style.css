@@ -183,7 +183,9 @@ html:not(.motion) .w{opacity:1}
 
 /* sharing */
 .sharing{padding:140px var(--pad) 60px}
-.share-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:50px}
+.share-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin-top:34px}
+.share.yt{grid-column:span 2}.share.doc{grid-column:span 3}
+.share-ch{display:inline-flex;margin-top:22px}
 .share{display:flex;flex-direction:column;gap:10px;border-radius:20px;border:1px solid var(--line);background:var(--ink-2);padding:14px 14px 20px;transition:transform .4s var(--ease),border-color .3s}
 .share:hover{transform:translateY(-6px);border-color:rgba(237,234,227,.3)}
 .share b{font:700 19px/1.2 var(--f-d);letter-spacing:-.02em;padding:4px 6px 0}
@@ -215,6 +217,8 @@ html:not(.motion) .w{opacity:1}
 /* responsive */
 @media (max-width:1024px){
   .share-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .share.yt,.share.doc{grid-column:span 1}
+  .share.yt:first-child{grid-column:span 2}
   .scene-foot{grid-template-columns:1fr}
   .scene-nums{grid-row:auto;grid-column:auto}
   .story{grid-template-columns:1fr;gap:40px}
@@ -244,6 +248,7 @@ html:not(.motion) .w{opacity:1}
   .row-cat{grid-column:1}.row-t{grid-column:1}.row-d{grid-column:1}.row-go{grid-column:2;grid-row:1/4}
   .row-preview{display:none}
   .share-grid{grid-template-columns:1fr}
+  .share.yt:first-child{grid-column:span 1}
   .cta-track{font-size:80px}
 }
 @media (prefers-reduced-motion:reduce){
