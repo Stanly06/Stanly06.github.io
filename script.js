@@ -24,10 +24,25 @@
     b.addEventListener('click', function () {
       var e = b.dataset.email, s = b.querySelector('span'), old = s.innerHTML;
       var done = function () { s.textContent = root.dataset.lang === 'es' ? '¡Copiado!' : 'Copied!'; setTimeout(function () { s.innerHTML = old; }, 1600); };
+      if (typeof window.gtag === 'function') window.gtag('event', 'email_copy');
       if (navigator.clipboard) navigator.clipboard.writeText(e).then(done, function () { location.href = 'mailto:' + e; });
       else location.href = 'mailto:' + e;
     });
   });
+
+  /* analytics: key link clicks (Google Analytics) */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || typeof window.gtag !== 'function') return;
+    var h = a.href, raw = a.getAttribute('href') || '', ev = null, p = { link_url: h };
+    if (/\/cv\/[^?]*\.pdf/i.test(h)) { ev = 'cv_download'; p.cv_language = /_ES\.pdf/i.test(h) ? 'es' : 'en'; }
+    else if (/\/guides\/[^?]*\.pdf/i.test(h)) { ev = 'guide_download'; p.file_name = h.split('/').pop().split('?')[0]; }
+    else if (/youtu\.?be/i.test(h)) { ev = 'video_click'; }
+    else if (/linkedin\.com/i.test(h)) { ev = 'linkedin_click'; }
+    else if (/github\.com/i.test(h)) { ev = 'github_click'; }
+    else if (/stanly06\.github\.io\/(rd-intelligence|mlb-intelligence|digesett|netflix)/i.test(h) || /^(rd-intelligence|mlb-intelligence|digesett|netflix)/.test(raw)) { ev = 'platform_open'; }
+    if (ev) window.gtag('event', ev, p);
+  }, true);
   $$('.yr').forEach(function (y) { y.textContent = new Date().getFullYear(); });
   /* job duration (same as current site) */
   $$('[data-since]').forEach(function (d) {
