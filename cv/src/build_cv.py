@@ -39,7 +39,7 @@ CV = {
           "Maintained quality databases and enforced data integrity across inspection records, enabling consistent trend analysis and audit readiness."])],
   projects=[("RD Economic & Financial Intelligence Platform","Databricks, PySpark, Auto Loader, Delta Lake, Unity Catalog, Lakeflow Jobs, Power BI","2026",
           ("Live platform: stanly06.github.io/rd-intelligence", PLATFORM, "Video: youtu.be/-aDD3cYoCOU", "https://youtu.be/-aDD3cYoCOU", "GitHub repository", "https://github.com/Stanly06/rd-economic-financial-intelligence"),[
-          "Built an end-to-end Databricks lakehouse that integrates 6 official Dominican sources (Central Bank exchange rate since 1991, CPI and family basket, MICM fuel prices, Pro Consumidor, MEM electricity and Ministry of Agriculture market prices) into Bronze, Silver and Gold Delta tables.",
+          "Built an end-to-end Databricks lakehouse that integrates 6 official Dominican sources (Central Bank exchange rate since 1991, CPI and family basket, MICM fuel, Pro Consumidor, MEM electricity and Agriculture market prices) into Bronze, Silver and Gold Delta tables.",
           "Automated file acquisition from the national open-data portal API (datos.gob.do) and institutional sites into an append-only archive, with incremental, exactly-once ingestion using Auto Loader and SHA-256 file lineage.",
           "Enforced data-quality rules with rejected-record logging and reconciliation checks; Gold KPIs match officially published values (e.g., 5,550 of 5,550 monthly CPI changes).",
           "Orchestrated 26 tasks in 6 parallel chains with a weekly Lakeflow Job and published the results in a bilingual (ES/EN) web platform and a Power BI report."]),
@@ -50,7 +50,7 @@ CV = {
           "Trained a win-probability model (56.0% accuracy vs 52.9% baseline on an unseen season) and orchestrated a daily 13-task Lakeflow Job that refreshes a bilingual website."]),
         ("Road Safety Intelligence: DIGESETT Traffic Violations","Power BI, DAX, Power Query, Star Schema, Python","2026",
           ("Interactive report: stanly06.github.io/digesett","https://stanly06.github.io/digesett/","Video: youtu.be/H1DxS_GsQvc","https://youtu.be/H1DxS_GsQvc","GitHub repository","https://github.com/Stanly06/digesett-road-safety-intelligence"),[
-          "Built a 5-page Power BI report on 13.3 million official DIGESETT traffic violations (2018–2026) and road deaths (2016–2025) that answers 12 documented business questions on trends, top violations, seasonality and fatalities, to support prevention-campaign priorities.",
+          "Built a 5-page Power BI report on 13.3 million official DIGESETT traffic violations (2018–2026) and road deaths (2016–2025) that answers 12 documented business questions on trends, top violations, seasonality and fatalities, to guide prevention campaigns.",
           "Transformed wide Excel files in Power Query (unpivot, unpublished months vs real zeros) and mapped 145 raw violation names to 106 canonical types; designed a constellation star schema with two fact tables and a shared date dimension.",
           "Wrote 60 DAX measures that compare only equivalent periods (2026 YoY −17.2% instead of a misleading −36.2%) and validated every yearly total and 56 measures against an independent Python calculation.",
           "Documented the BRD, business questions and insights (e.g., no-helmet violations = 27.2% of the total; Top 10 types = 74.8%), data dictionary and DAX catalog; versioned as PBIP in Git."]),
@@ -58,16 +58,17 @@ CV = {
           ("Interactive report: stanly06.github.io/netflix","https://stanly06.github.io/netflix/","GitHub repository","https://github.com/Stanly06/netflix-content-intelligence-powerbi"),[
           "Modeled 7,787 Netflix titles into a star schema with 4 bridge tables for multi-value fields (country, genre, director, cast), so country and genre counts are not inflated by combined text values.",
           "Built a 2-page Power BI report versioned as PBIP (TMDL + PBIR) with 29 DAX measures, a choropleth map, a weekday × month heatmap and Top 10 rankings, plus a web version where every chart cross-filters the rest.",
-          "Surfaced findings such as 29% of titles added on a Friday (nearly double Thursday) and India at 92% movies vs South Korea at 74% series."]),
+          "Surfaced findings such as 29% of titles added on a Friday (2× Thursday) and India at 92% movies vs South Korea at 74% series."]),
         ("SQL Analytics: Music Store and Netflix Catalog","PostgreSQL","",("github.com/Stanly06","https://github.com/Stanly06"),[
           "Answered 11 business questions on an 11-table music store database using JOINs, subqueries, CTEs, ROW_NUMBER() and recursive CTEs.",
           "Answered 15 business questions on 8,800+ Netflix titles using CTEs, RANK() and string functions (STRING_TO_ARRAY, UNNEST, SPLIT_PART)."])],
-  edu=["MBA + Master's in Big Data & Business Intelligence | ENEB, European Business School of Barcelona (Universidad Isabel I) | Jun 2023 – Jun 2026",
+  edu=["MBA + Master's in Big Data & Business Intelligence | ENEB Barcelona (Universidad Isabel I) | Jun 2023 – Jun 2026",
+       "Specialization in Project Management and Innovation | ENEB | Oct 2025 – May 2026",
        "B.S. Industrial Engineering | Universidad Autónoma de Santo Domingo (UASD) | 2014 – 2021"],
   certs=["Google Business Intelligence and Google Data Analytics Professional Certificates – Google / Coursera",
-         "Data Science with Python · Professional Course in Forecasting Methods: Calculations & Interpretation · EF SET English Certificate (B1)",
+         "Data Science with Python · Professional Course in Forecasting Methods: Calculations & Interpretation · EF SET English (B1)",
          "In progress: Microsoft PL-300 Power BI Data Analyst; Databricks Certified Data Engineer Associate; Microsoft Fabric Data Engineering"],
-  share=("Author of a Databricks Data Engineer Associate study guide, a 100-question Power BI interview guide and project walkthrough videos on YouTube (", "youtube.com/@stanlyfernandez2887", ")."),
+  share=("Author of a Databricks DE Associate study guide, a 100-question Power BI interview guide and project videos on YouTube (", "youtube.com/@stanlyfernandez2887", ")."),
 ),
 "es": dict(
   file="Stanly_Fernandez_CV_ES.pdf", lang="es",
@@ -123,9 +124,10 @@ CV = {
         ("Análisis SQL: Tienda de Música y Catálogo de Netflix","PostgreSQL","",("github.com/Stanly06","https://github.com/Stanly06"),[
           "Respondí 11 preguntas de negocio sobre una base de datos de 11 tablas (JOINs, subconsultas, ROW_NUMBER(), CTEs recursivos) y 15 sobre más de 8,800 títulos de Netflix (CTEs, RANK() y funciones de texto)."])],
   edu=["MBA + Máster en Big Data y Business Intelligence | ENEB, Escuela de Negocios Europea de Barcelona (Universidad Isabel I) | Jun 2023 – Jun 2026",
+       "Especialización en Gestión e Innovación de Proyectos | ENEB, Escuela de Negocios Europea de Barcelona | Oct 2025 – May 2026",
        "Ingeniería Industrial | Universidad Autónoma de Santo Domingo (UASD) | 2014 – 2021"],
   certs=["Google Business Intelligence y Google Data Analytics Professional Certificates – Google / Coursera",
-         "Data Science with Python · Curso Profesional en Métodos de Pronósticos · EF SET English Certificate (B1)",
+         "Data Science with Python · Curso Profesional en Métodos de Pronósticos · EF SET English (B1)",
          "En preparación: PL-300 Power BI Data Analyst · Databricks Data Engineer Associate · Microsoft Fabric Data Engineering"],
   share=("Autor de una guía de estudio para Databricks Data Engineer Associate, una guía de 100 preguntas de entrevista de Power BI y videos explicativos de proyectos en YouTube (", "youtube.com/@stanlyfernandez2887", ")."),
 )}
