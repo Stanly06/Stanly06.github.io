@@ -22,8 +22,8 @@
   /* copy email */
   $$('.copy[data-email]').forEach(function (b) {
     b.addEventListener('click', function () {
-      var e = b.dataset.email, s = b.querySelector('span'), old = s.textContent;
-      var done = function () { s.textContent = root.dataset.lang === 'es' ? '¡Copiado!' : 'Copied!'; setTimeout(function () { s.textContent = old; }, 1600); };
+      var e = b.dataset.email, s = b.querySelector('span'), old = s.innerHTML;
+      var done = function () { s.textContent = root.dataset.lang === 'es' ? '¡Copiado!' : 'Copied!'; setTimeout(function () { s.innerHTML = old; }, 1600); };
       if (navigator.clipboard) navigator.clipboard.writeText(e).then(done, function () { location.href = 'mailto:' + e; });
       else location.href = 'mailto:' + e;
     });

@@ -423,3 +423,18 @@ html:not(.motion) .w{opacity:1}
   .hero-name{top:205px;font-size:clamp(52px,15vw,90px)}
   .hero-portrait{margin-top:205px}
 }
+
+/* brand icons */
+.bi{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em}
+.txt .bi,.lnk .bi,.btn .bi,.foot-l .bi{width:18px;height:18px}
+.bi-li{color:#0A66C2;background:#fff;border-radius:3px}
+.bi-gh{color:var(--bone)}
+.btn.primary .bi-mail{color:var(--ink)}
+.foot-l a{display:inline-flex;align-items:center;gap:6px}
+/* tool icons */
+.ti{width:16px;height:16px;flex:none;display:inline-block;vertical-align:-2px;margin-right:6px}
+.scene-tags li,.pillar li{display:inline-flex;align-items:center}
+.yr-row>span{display:inline-flex;align-items:center}
+.yr-row .ti{width:16px;height:16px;margin-right:7px}
+.row-cat .ti{width:13px;height:13px;vertical-align:-2px}
+.cred .iss{display:inline-flex;align-items:center}
