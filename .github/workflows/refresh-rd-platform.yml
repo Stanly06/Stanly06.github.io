@@ -67,6 +67,18 @@ jobs:
           print(f"OK: export generated {d['generated']} · FX to {d['fx']['d'][-1]} · CPI to {[s for s in d['cpi'] if s['t']=='headline'][0]['m'][-1]}")
           PY
 
+      - name: Start the Databricks job if the export is stale
+        if: steps.validate.outputs.stale == 'true'
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: |
+          # The job allows one concurrent run, so a second request while it is running is rejected: that is fine.
+          curl -sS --max-time 60 -X POST -H "Authorization: Bearer $DATABRICKS_TOKEN" -H "Content-Type: application/json" \
+            -d '{"job_id": 574352766755636}' "${DATABRICKS_HOST%/}/api/2.1/jobs/run-now" \
+            || echo "::warning::Could not start the Databricks job"
+          echo
+
       - name: Build the platform
         run: python3 platform-src/web/build.py rd_platform_data.json rd-intelligence
 
