@@ -68,11 +68,9 @@ jobs:
           PY
 
       - name: Build the platform
-        if: steps.validate.outputs.stale != 'true'
         run: python3 platform-src/web/build.py rd_platform_data.json rd-intelligence
 
       - name: Publish if the data changed
-        if: steps.validate.outputs.stale != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
