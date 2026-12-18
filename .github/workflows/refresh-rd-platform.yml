@@ -11,6 +11,7 @@ name: Refresh RD Intelligence Platform
 on:
   schedule:
     - cron: "37 13 * * 1"   # Mondays 13:37 UTC = 09:37 Santo Domingo, after the Databricks job
+    - cron: "17 14 * * 2-6" # Tue-Sat 10:17 Santo Domingo: catches up if Monday's Databricks run was late or failed
   workflow_dispatch: {}
 
 permissions:
@@ -48,6 +49,7 @@ jobs:
             -o rd_platform_data.json
 
       - name: Validate the export
+        id: validate
         run: |
           python3 - <<'PY'
           import json, sys
@@ -58,14 +60,19 @@ jobs:
           if missing: sys.exit(f"Export is missing sections: {missing}")
           age = (datetime.now(timezone.utc) - datetime.fromisoformat(d["generated"])).days
           if len(d["fx"]["d"]) < 1000 or len(d["cpi"]) < 10 or len(d["agri"]["s"]) < 100: sys.exit("Export looks incomplete; not publishing")
-          if age > 8: sys.exit(f"Export is {age} days old: the Databricks job did not run this week")
+          if age > 8:
+              print(f"::warning::Export is {age} days old: the Databricks job did not run; nothing published")
+              open(__import__("os").environ["GITHUB_OUTPUT"], "a").write("stale=true\n")
+              sys.exit(0)
           print(f"OK: export generated {d['generated']} · FX to {d['fx']['d'][-1]} · CPI to {[s for s in d['cpi'] if s['t']=='headline'][0]['m'][-1]}")
           PY
 
       - name: Build the platform
+        if: steps.validate.outputs.stale != 'true'
         run: python3 platform-src/web/build.py rd_platform_data.json rd-intelligence
 
       - name: Publish if the data changed
+        if: steps.validate.outputs.stale != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
