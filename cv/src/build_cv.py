@@ -55,7 +55,7 @@ CV = {
           "Wrote 60 DAX measures that compare only equivalent periods (2026 YoY −17.2% instead of a misleading −36.2%) and validated every yearly total and 56 measures against an independent Python calculation.",
           "Documented the BRD, business questions and insights (e.g., no-helmet violations = 27.2% of the total; Top 10 types = 74.8%), data dictionary and DAX catalog; versioned as PBIP in Git."]),
         ("Netflix Content Intelligence","Power BI, DAX, Power Query, Star Schema, Python","2026",
-          ("Interactive report: stanly06.github.io/netflix","https://stanly06.github.io/netflix/","GitHub repository","https://github.com/Stanly06/netflix-content-intelligence-powerbi"),[
+          ("Interactive report: stanly06.github.io/netflix","https://stanly06.github.io/netflix/","Video: youtu.be/ntaK5z9Tbg0","https://youtu.be/ntaK5z9Tbg0","GitHub repository","https://github.com/Stanly06/netflix-content-intelligence-powerbi"),[
           "Modeled 7,787 Netflix titles into a star schema with 4 bridge tables for multi-value fields (country, genre, director, cast), so country and genre counts are not inflated by combined text values.",
           "Built a 2-page Power BI report versioned as PBIP (TMDL + PBIR) with 29 DAX measures, a choropleth map, a weekday × month heatmap and Top 10 rankings, plus a web version where every chart cross-filters the rest.",
           "Surfaced findings such as 29% of titles added on a Friday (2× Thursday) and India at 92% movies vs South Korea at 74% series."]),
@@ -117,7 +117,7 @@ CV = {
           "Escribí 60 medidas DAX que comparan solo periodos equivalentes (2026: −17.2%, no un engañoso −36.2%) y validé cada total anual y 56 medidas con Python.",
           "Documenté el BRD, las preguntas de negocio e insights (no usar casco = 27.2% del total; Top 10 = 74.8%), el diccionario de datos y el catálogo DAX; versionado como PBIP en Git."]),
         ("Netflix Content Intelligence","Power BI, DAX, Power Query, Modelo Estrella, Python","2026",
-          ("Reporte interactivo: stanly06.github.io/netflix","https://stanly06.github.io/netflix/","Repositorio en GitHub","https://github.com/Stanly06/netflix-content-intelligence-powerbi"),[
+          ("Reporte interactivo: stanly06.github.io/netflix","https://stanly06.github.io/netflix/","Video: youtu.be/ntaK5z9Tbg0","https://youtu.be/ntaK5z9Tbg0","Repositorio en GitHub","https://github.com/Stanly06/netflix-content-intelligence-powerbi"),[
           "Modelé 7,787 títulos de Netflix en un modelo estrella con 4 tablas puente para los campos con varios valores (país, género, director y reparto), evitando conteos inflados por textos combinados.",
           "Construí un reporte de Power BI de 2 páginas versionado como PBIP (TMDL + PBIR) con 29 medidas DAX, mapa coroplético, mapa de calor día × mes y rankings Top 10, más una versión web donde cada gráfico filtra a los demás.",
           "Identifiqué hallazgos como que el 29% de los títulos llega un viernes (casi el doble que el jueves) y que India es 92% películas frente al 74% de series de Corea del Sur."]),
