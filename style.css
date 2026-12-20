@@ -486,3 +486,18 @@ button.shots:hover{border-color:rgba(237,234,227,.4)}
 .btn:hover .bi-wa{color:#fff}
 .wa-fab .bi-wa{color:#fff}
 @media (min-width:761px){.hero-cta{padding-right:76px}}
+
+/* pipeline status pill (RD weekly, MLB daily) */
+.pipe-status{display:inline-flex;align-items:center;gap:9px;margin:0 0 12px;padding:6px 12px 6px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(8,9,11,.55);font:500 12px/1.2 var(--f-m);letter-spacing:.04em;color:rgba(237,234,227,.86)}
+.pipe-status[hidden]{display:none}
+.pipe-status i{position:relative;width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.pipe-status[data-state="live"]{border-color:rgba(61,220,132,.35)}
+.pipe-status[data-state="live"] i{background:#3DDC84}
+.pipe-status[data-state="live"] i::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #3DDC84;opacity:0;animation:ps-pulse 2.2s ease-out infinite}
+.pipe-status[data-state="pause"] i{background:var(--mango)}
+.pipe-status[data-state="pause"]{border-color:rgba(255,181,71,.3)}
+@keyframes ps-pulse{0%{transform:scale(.6);opacity:.8}100%{transform:scale(1.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pipe-status i::after{animation:none}}
+.cal-btn[hidden]{display:none}
+.cal-btn .bi-cal{width:17px;height:17px;color:var(--sea)}
+.btn:hover .bi-cal{color:var(--ink)}

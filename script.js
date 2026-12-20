@@ -38,12 +38,54 @@
     if (/\/cv\/[^?]*\.pdf/i.test(h)) { ev = 'cv_download'; p.cv_language = /_ES\.pdf/i.test(h) ? 'es' : 'en'; }
     else if (/\/guides\/[^?]*\.pdf/i.test(h)) { ev = 'guide_download'; p.file_name = h.split('/').pop().split('?')[0]; }
     else if (/youtu\.?be/i.test(h)) { ev = 'video_click'; }
+    else if (/wa\.me\//i.test(h)) { ev = 'whatsapp_click'; p.placement = a.classList.contains('wa-fab') ? 'floating' : (a.closest('.hero') ? 'hero' : (a.closest('.foot') ? 'footer' : 'contact')); }
+    else if (/calendly\.com/i.test(h)) { ev = 'call_booking_click'; }
     else if (/linkedin\.com/i.test(h)) { ev = 'linkedin_click'; }
     else if (/github\.com/i.test(h)) { ev = 'github_click'; }
     else if (/stanly06\.github\.io\/(rd-intelligence|mlb-intelligence|digesett|netflix)/i.test(h) || /^(rd-intelligence|mlb-intelligence|digesett|netflix)/.test(raw)) { ev = 'platform_open'; }
     if (ev) window.gtag('event', ev, p);
   }, true);
   $$('.yr').forEach(function (y) { y.textContent = new Date().getFullYear(); });
+
+  /* booking link: set CALENDAR_URL to the Calendly (or Google Calendar) page to show the button */
+  var CALENDAR_URL = '';
+  if (CALENDAR_URL) $$('[data-cal]').forEach(function (a) { a.href = CALENDAR_URL; a.hidden = false; });
+
+  /* pipeline status: last data refresh, read from the repository's own "data:" commits */
+  (function () {
+    var pills = $$('.pipe-status'); if (!pills.length || !window.fetch) return;
+    var API = 'https://api.github.com/repos/Stanly06/Stanly06.github.io/commits?per_page=15&path=';
+    function lang() { return root.getAttribute('data-lang') === 'es' ? 'es' : 'en'; }
+    function ago(d, l) {
+      var days = Math.floor((Date.now() - d) / 864e5);
+      if (l === 'es') return days < 1 ? 'hoy' : days === 1 ? 'ayer' : 'hace ' + days + ' días';
+      return days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
+    }
+    function fmt(d, l) { return d.toLocaleDateString(l === 'es' ? 'es-DO' : 'en-US', { month: 'short', day: 'numeric' }); }
+    function paint(el, d) {
+      var l = lang(), cad = el.dataset.cadence, days = (Date.now() - d) / 864e5, m = new Date().getMonth();
+      var fresh = cad === 'weekly' ? days <= 9 : days <= 2;
+      var offseason = cad === 'daily' && (m >= 10 || m <= 1); /* MLB: November–February */
+      var t, s;
+      if (fresh) { s = 'live'; t = l === 'es' ? 'Pipeline activo · actualizado ' + ago(d, l) : 'Live pipeline · updated ' + ago(d, l); }
+      else if (offseason) { s = 'pause'; t = l === 'es' ? 'Temporada baja de MLB · última actualización ' + fmt(d, l) : 'MLB off-season · last update ' + fmt(d, l); }
+      else { s = 'idle'; t = l === 'es' ? 'Última actualización de datos · ' + fmt(d, l) : 'Last data update · ' + fmt(d, l); }
+      el.dataset.state = s; el.querySelector('.ps-txt').textContent = t; el.title = d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; el.hidden = false;
+    }
+    pills.forEach(function (el) {
+      var key = 'sf-ps-' + el.dataset.path, cached = null;
+      try { cached = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) {}
+      var done = function (iso) { var d = new Date(iso); if (isNaN(d)) return; el._d = d; paint(el, d); };
+      if (cached && Date.now() - cached.t < 18e5) return done(cached.iso);
+      fetch(API + encodeURIComponent(el.dataset.path)).then(function (r) { return r.ok ? r.json() : []; }).then(function (list) {
+        var c = (list || []).filter(function (x) { return /^data:/i.test(x.commit && x.commit.message || ''); })[0];
+        if (!c) return; var iso = c.commit.committer.date;
+        try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), iso: iso })); } catch (e) {}
+        done(iso);
+      }).catch(function () {});
+    });
+    $$('.lang button').forEach(function (b) { b.addEventListener('click', function () { pills.forEach(function (el) { if (el._d) paint(el, el._d); }); }); });
+  })();
   /* job duration (same as current site) */
   $$('[data-since]').forEach(function (d) {
     var p = d.dataset.since.split('-'), a = new Date(+p[0], +p[1] - 1, 1), b = new Date();
