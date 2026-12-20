@@ -48,7 +48,7 @@
   $$('.yr').forEach(function (y) { y.textContent = new Date().getFullYear(); });
 
   /* booking link: set CALENDAR_URL to the Calendly (or Google Calendar) page to show the button */
-  var CALENDAR_URL = '';
+  var CALENDAR_URL = 'https://calendly.com/sffernandez06/30min';
   if (CALENDAR_URL) $$('[data-cal]').forEach(function (a) { a.href = CALENDAR_URL; a.hidden = false; });
 
   /* pipeline status: last data refresh, read from the repository's own "data:" commits */
