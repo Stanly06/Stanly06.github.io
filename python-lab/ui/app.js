@@ -331,7 +331,7 @@
     }
     marcarLinea(null);
     if (r.valor && r.valor.tipo === 'tabla') {
-      b.appendChild(tabla(r.valor));
+      var tw = tabla(r.valor); b.appendChild(tw); window.LABTABLA.mejorar(tw);
       b.appendChild(el('p', 'note', (r.valor.total > r.valor.filas.length ? 'Se muestran ' + r.valor.filas.length + ' de ' + r.valor.total.toLocaleString('es-DO') + ' filas. ' : '') + 'Forma: ' + r.valor.forma.join(' × ')));
     } else if (r.valor) b.appendChild(el('div', 'valtxt', r.valor.texto));
     if (r.figuras && r.figuras.length) { var f = el('div', 'figs'); r.figuras.forEach(function (p) { var img = el('img'); img.alt = 'Gráfico'; img.src = 'data:image/png;base64,' + p; f.appendChild(img); }); b.appendChild(f); }

@@ -342,7 +342,7 @@
     r.columns.forEach(function (c) { tr.appendChild(el('th', '', c)); }); th.appendChild(tr); t.appendChild(th);
     var tb = el('tbody'), max = Math.min(r.values.length, 300);
     for (var i = 0; i < max; i++) { var row = el('tr'); r.values[i].forEach(function (v) { row.appendChild(v === null ? el('td', 'nul', 'NULL') : el('td', typeof v === 'number' ? 'num' : '', fmt(v))); }); tb.appendChild(row); }
-    t.appendChild(tb); w.appendChild(t); b.appendChild(w);
+    t.appendChild(tb); w.appendChild(t); b.appendChild(w); window.LABTABLA.mejorar(w);
     if (r.values.length > max) b.appendChild(el('p', 'note', 'Se muestran las primeras ' + max + ' de ' + r.values.length.toLocaleString('es-DO') + ' filas.'));
   }
   function run() {

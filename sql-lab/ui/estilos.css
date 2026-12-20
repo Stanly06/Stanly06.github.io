@@ -345,3 +345,25 @@ pre.syn{margin:0;padding:14px 16px;border-radius:12px;background:#0C0D10;border:
 .pg-otro a{color:var(--sea)}
 .path button.curso .n{border-color:var(--mango,#FFB547);color:var(--mango,#FFB547)}
 @media (max-width:600px){.pg-row{grid-template-columns:70px 1fr 44px}.pg-row small,.pg-row .pg-bar{display:none}.pg-met{grid-template-columns:1fr 1fr}}
+/* ---------- tabla de resultados: alineación, ancho ajustable y tamaño de texto ---------- */
+th.num,td.alnum{text-align:right}
+th{position:sticky;top:0;z-index:1}
+table.fija th,table.fija td{overflow:hidden;text-overflow:ellipsis}
+th .rz{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:2;touch-action:none}
+th .rz::after{content:"";position:absolute;top:22%;bottom:22%;left:4px;width:1px;background:var(--line-2)}
+th:hover .rz::after,th.rzing .rz::after{background:var(--sea);width:2px}
+th{position:sticky}
+th,td{border-right:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+th:last-child,td:last-child{border-right:0}
+.tw-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+.tw-info{font:500 11px var(--f-m);color:var(--muted);margin-right:auto;min-width:0}
+.tw-grp{display:flex;gap:6px;flex:none}
+.tw-btn{border:1px solid var(--line);background:var(--ink-3);color:var(--bone);border-radius:8px;padding:4px 9px;font:600 12px var(--f-m);cursor:pointer}
+.tw-btn:hover{border-color:var(--sea);color:var(--sea)}
+.tw-top{overflow-x:auto;overflow-y:hidden;height:12px;margin-bottom:4px;background:var(--ink-3);border-radius:99px}
+.tw-top div{height:1px}
+.tw,.tw-top{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--sea) 55%,var(--ink-4)) var(--ink-3)}
+.tw::-webkit-scrollbar,.tw-top::-webkit-scrollbar{height:10px;width:10px}
+.tw::-webkit-scrollbar-track,.tw-top::-webkit-scrollbar-track{background:var(--ink-3);border-radius:99px}
+.tw::-webkit-scrollbar-thumb,.tw-top::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--sea) 55%,var(--ink-4));border-radius:99px}
+@media (max-width:600px){.tw-info{display:none}}
