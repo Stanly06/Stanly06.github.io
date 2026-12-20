@@ -469,3 +469,20 @@ button.shots:hover{border-color:rgba(237,234,227,.4)}
 .labs-dd-menu a:hover{background:rgba(25,211,197,.1)}
 .labs-dd-menu b{font:700 14px var(--f-b)}
 .labs-dd-menu small{color:#8D8A84;font-size:12px}
+
+/* WhatsApp */
+.btn .bi-wa{width:17px;height:17px}
+.wa-btn:hover{border-color:#25D366}
+.wa-btn::before{background:#25D366}
+.wa-fab{position:fixed;right:22px;bottom:22px;z-index:70;width:58px;height:58px;border-radius:50%;background:#25D366;color:#fff;display:grid;place-items:center;box-shadow:0 14px 34px -10px rgba(37,211,102,.65),0 0 0 6px rgba(37,211,102,.14);transition:transform .3s var(--ease)}
+.wa-fab svg{width:30px;height:30px}
+.wa-fab:hover{transform:translateY(-3px) scale(1.04)}
+.wa-tip{position:absolute;right:70px;white-space:nowrap;background:var(--ink-2);border:1px solid var(--line);color:var(--bone);font:600 13px var(--f-b);padding:8px 12px;border-radius:999px;opacity:0;transform:translateX(8px);pointer-events:none;transition:opacity .25s,transform .25s var(--ease)}
+.wa-fab:hover .wa-tip{opacity:1;transform:none}
+@media (max-width:760px){.wa-fab{right:16px;bottom:16px;width:54px;height:54px}.wa-tip{display:none}}
+@media print{.wa-fab{display:none}}
+.foot{padding-right:max(var(--pad),100px)}
+.bi-wa{color:#25D366}
+.btn:hover .bi-wa{color:#fff}
+.wa-fab .bi-wa{color:#fff}
+@media (min-width:761px){.hero-cta{padding-right:76px}}
