@@ -159,6 +159,7 @@
     if (Ls.partes) { c.appendChild(el('h4', '', 'Qué significa cada parte')); var g = el('div', 'parts'); Ls.partes.forEach(function (p) { g.appendChild(el('div', '', p[0])); g.appendChild(el('div', '', p[1])); }); c.appendChild(g); }
     if (Ls.qa) { c.appendChild(el('h4', '', 'Preguntas y respuestas')); var qa = el('div', 'qa'); Ls.qa.forEach(function (x) { var d = el('details'); d.appendChild(el('summary', '', x[0])); d.appendChild(el('p', '', x[1])); qa.appendChild(d); }); c.appendChild(qa); }
     if (Ls.banco && window.LABBANCO) window.LABBANCO.render(c, Ls.banco);
+    if (Ls.sim && window.LABSIM) window.LABSIM.render(c);
     if (Ls.ejemplos && Ls.ejemplos.length) {
       c.appendChild(el('h4', '', 'Pruébalo'));
       var exs = el('div', 'exs');
@@ -292,7 +293,7 @@
     c.appendChild(meta);
     c.appendChild(el('p', 'enun', q.enunciado));
     c.appendChild(el('p', 'note', q.pruebas ? 'Escribe la función: al verificar, se llama con varios casos de prueba.' : 'Guarda tu respuesta en una variable llamada resultado.'));
-    var h = el('div', 'helps'), lock = !!timer;
+    var h = el('div', 'helps'), lock = !!timer || !!(window.LABSIM && window.LABSIM.bloquea(q.id));
     var bh = btn('', '💡 Pista', function () { shown.hint = !shown.hint; if (shown.hint) { PG.pista(st, q.id); save(); } renderCard(); track('py_lab_hint', { reto: q.id }); }); bh.disabled = lock;
     var bs = btn('', 'Ver solución', function () { shown.sol = !shown.sol; if (shown.sol) { PG.solucion(st, q.id); save(); } renderCard(); track('py_lab_solution', { reto: q.id }); }); bs.disabled = lock;
     var bt = btn(timer ? 'on' : '', timer ? '⏹ Detener' : '⏱ Modo entrevista', function () { if (timer) { stopTimer(); renderCard(); } else { shown = {}; startTimer(); } });
@@ -359,7 +360,7 @@
     var spent = timer ? (q.nivel === 'Avanzado' ? 900 : q.nivel === 'Intermedio' ? 600 : 300) - tLeft : null;
     PY.verificar(q.db, code, q).then(function (r) {
       track('py_lab_verify', { reto: q.id, correcto: r.ok ? 1 : 0 });
-      PG.intento(st, q.id, r.ok); save();
+      PG.intento(st, q.id, r.ok); save(); if (window.LABSIM) window.LABSIM.resultado(q.id, r.ok);
       if (r.ok) {
         var first = !st.solved[q.id]; st.solved[q.id] = true; stopTimer(); save(); renderDbs(); renderPath(); renderFilters(); renderList(); renderCard();
         fb(true, (first ? '¡Reto resuelto! 🎉' : 'Correcto otra vez') + (spent !== null ? ' en ' + fmtT(spent) : ''), r.msg);
@@ -483,6 +484,11 @@
     }).catch(function (e) { msg('err', 'No se pudo iniciar Python', e.message + '. Revisa tu conexión a internet y recarga la página.'); });
   }
   renderDbs(); applyView(); arrancar();
+  if (window.LABSIM) window.LABSIM.init({ lab: 'py', clave: 'sf-pylab-sim', retos: ALL,
+    tema: function (t) { return TOP[t] ? TOP[t][1] : t; }, resuelto: function (id) { return !!st.solved[id]; },
+    tieneLeccion: function (t) { return !!LAB.lessons[t]; }, abrirLeccion: function (t) { openLesson(t); },
+    abrirSim: function () { openLesson('simulador'); }, track: function (n, p) { track('py_lab_' + n, p); },
+    irReto: function (id) { var q = ALL.filter(function (x) { return x.id === id; })[0]; if (!q) return; keepDraft(); stopTimer(); hideFb(); st.view = 'retos'; save(); selectQ(id, true); applyView(); $('qcard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
   if (st.view === 'learn' && !st.read.intro) { st.read.intro = true; save(); renderPath(); }
   var seen = null; try { seen = localStorage.getItem(TOUR_KEY); } catch (e) {}
   if (!seen) setTimeout(function () { tourStep(0); }, 900);

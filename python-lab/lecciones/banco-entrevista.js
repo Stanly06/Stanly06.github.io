@@ -534,9 +534,258 @@ Unity Catalog) + máscara en la columna salario.`,
     ['12. Alcance: ', '¿Qué entra en la primera versión y qué queda para después?']
   ];
 
+  /* ============================================================
+     Respuestas por nivel: cómo suena la misma respuesta en
+     boca de un junior, un semi-senior y un senior.
+     ============================================================ */
+  const NIV = {
+    b2: ['"INNER deja las filas que coinciden y LEFT conserva todas las de la izquierda." Es correcto, pero se queda en la sintaxis.',
+         'Explica los cuatro tipos y advierte que un JOIN de uno a muchos repite filas, así que hay que sumar a la granularidad correcta.',
+         'Además revisa la cardinalidad antes de unir (COUNT vs COUNT DISTINCT de la llave), deja una prueba de unicidad en el modelo para que no vuelva a pasar y explica el impacto: un KPI inflado que llega a gerencia.'],
+    b3: ['Resuelve con ORDER BY y LIMIT o con MAX en una subconsulta; funciona para un caso, pero no para "uno por departamento".',
+         'Usa ROW_NUMBER o DENSE_RANK con PARTITION BY y explica la diferencia cuando hay empates.',
+         'Pregunta primero qué quiere el negocio con los empates, cubre NULL y departamentos sin empleados, y menciona el rendimiento (índice por departamento y salario, o QUALIFY en el motor que usen).'],
+    b7: ['"Le pondría un índice" o "le daría más recursos", sin haber mirado nada.',
+         'Lee el plan de ejecución, quita SELECT *, cambia los filtros que no usan índice y crea los índices adecuados.',
+         'Mide antes y después, identifica el cuello de botella (lectura, shuffle, sesgo, archivos pequeños), decide si se arregla la consulta o el modelo (tabla agregada, particiones, clustering) y considera el costo y a quién más afecta el cambio.'],
+    b13: ['Define tabla de hechos y de dimensiones.',
+          'Empieza por la granularidad, usa llaves sustitutas y una dimensión de fecha, y explica por qué Power BI prefiere la estrella.',
+          'Habla de dimensiones compartidas entre varios hechos, de SCD, de tablas de foto periódica (snapshot) y de cómo el modelo apoya la seguridad por fila y el rendimiento.'],
+    b15: ['"Tipo 1 sobrescribe y tipo 2 guarda historia."',
+          'Implementa el tipo 2 con fechas de vigencia y una bandera de vigente usando MERGE, y sabe consultar "cómo era a una fecha".',
+          'Decide qué columnas merecen historia, maneja cambios que llegan tarde o desordenados, conecta el hecho con la versión correcta mediante llaves sustitutas y controla el crecimiento de la tabla.'],
+    b17: ['Da las dos definiciones.',
+          'Explica por qué hoy predomina ELT (cómputo en la nube, conservar el dato crudo) con su propio flujo Medallion.',
+          'Elige según el caso: ETL cuando hay datos sensibles que no deben llegar crudos o el destino es caro; menciona cómo se gobiernan las transformaciones (versiones, pruebas, linaje).'],
+    b18: ['Lo confunde con "que no falle" o "que sea rápido".',
+          'Lo define bien y lo logra con MERGE por llave o reemplazando la partición del día.',
+          'Lo diseña de punta a punta: watermark guardado al final, deduplicación, checkpoints, backfills, efectos externos que no se pueden repetir (correos, llamadas a APIs) y una prueba que demuestra que correr dos veces da lo mismo.'],
+    b19: ['"Traigo lo de hoy" usando la fecha actual.',
+          'Guarda un watermark en una tabla de control y aplica MERGE.',
+          'Agrega una ventana de relectura para datos tardíos justificada con datos, usa CDC si hay borrados, programa una reconciliación completa periódica y planifica el reproceso histórico cuando cambia la lógica.'],
+    b20: ['Enumera herramientas: "uso Databricks, Spark y Power BI".',
+          'Propone capas bronze, silver y gold, orquestación y pruebas.',
+          'Empieza por requisitos y supuestos explícitos, estima el volumen, define el SLA y sus controles, explica compromisos y costos, y cómo evoluciona el diseño si cambian los requisitos.'],
+    b24: ['"Reviso los datos antes de publicar."',
+          'Pruebas automáticas (unicidad, nulos, relaciones) y cuarentena para lo que falla.',
+          'Define dueños y contratos de datos, umbrales que detienen o solo alertan, métricas de calidad visibles para el negocio y análisis de causa raíz para que no se repita.'],
+    b26: ['Mira el total por día y dice qué día cayó.',
+          'Valida que el dato esté completo, compara con la estacionalidad y segmenta por tienda, canal y producto.',
+          'Prioriza hipótesis por impacto, descompone con una fórmula (transacciones × ticket promedio), cuantifica cuánto explica cada causa y termina con una recomendación y su nivel de confianza.'],
+    b30: ['Describe el error que ocurrió.',
+          'Cuenta cómo lo corrigió.',
+          'Primero contención y comunicación, luego causa raíz, después la prevención (prueba, alerta, proceso) y qué cambió en el equipo. Asume responsabilidad sin culpar a nadie.'],
+    s1: ['Pregunta qué columnas quieren ver en el reporte.',
+         'Pregunta por métricas, fuentes, frecuencia y volumen.',
+         'Parte de la decisión de negocio, define cómo se medirá el éxito y contra qué se validará, identifica riesgos, dueños y alcance, y lo deja escrito en un documento corto.'],
+    s2: ['"Streaming, porque es lo más moderno."',
+         'Elige según la latencia que necesita el usuario.',
+         'Compara el valor de la frescura contra su costo, diseña para pasar de micro-batch a streaming sin reescribir y considera la operación: duplicados, eventos tardíos y quién atiende las alertas.'],
+    s9: ['Revisa manualmente cuando algo falla.',
+         'Reintentos, alertas e idempotencia.',
+         'Clasifica los fallos (temporales, de datos, de lógica) y define la respuesta para cada uno, con runbook, backfill, objetivos de servicio y una revisión después de cada incidente.']
+  };
+  root.LABBANCO.preguntas.concat(root.LABBANCO.sistemas).forEach(q => { if (NIV[q.id]) q.niveles = NIV[q.id]; });
+
+  /* ============================================================
+     Casos de diseño resueltos de punta a punta.
+     Cada caso sigue el orden que se espera en una entrevista:
+     preguntas → supuestos → estimación → arquitectura → modelo →
+     calidad → operación → compromisos. Las cifras son supuestos
+     del ejercicio, no datos reales.
+     ============================================================ */
+  root.LABBANCO.casos = [
+    { id: 'c1', titulo: 'Ventas diarias de una cadena de 500 tiendas', rol: 'DE', nivel: 'Semi-senior',
+      enunciado: 'La gerencia quiere un dashboard con las ventas de ayer por tienda, producto y región, listo cada mañana. Cada tienda envía un archivo con sus tickets al cierre del día. Diseña la solución.',
+      preguntas: [
+        ['¿Quién usa el dashboard y a qué hora?', 'Gerentes regionales y la dirección, a las 7:30 a. m.'],
+        ['¿Cómo y cuándo llegan los archivos?', 'CSV por tienda a un almacenamiento en la nube, entre 11:00 p. m. y 4:00 a. m.'],
+        ['¿Las ventas se corrigen después?', 'Sí: devoluciones y anulaciones hasta 3 días después.'],
+        ['¿Contra qué se valida?', 'Contra el cierre de caja que recibe finanzas.'],
+        ['¿Cuánto histórico se necesita?', 'Tres años, para comparar con el año anterior.']
+      ],
+      estimacion: `500 tiendas × 2,000 tickets × 5 líneas = 5 M filas/día
+5 M × ~200 bytes ≈ 1 GB/día en CSV → ~200 MB/día en Parquet/Delta
+3 años ≈ 5,500 M filas ≈ 220 GB en Delta → lakehouse con particiones por fecha`,
+      arquitectura: `Archivos CSV (11 p. m. – 4 a. m.)
+  → bronze.ventas_raw      Auto Loader, columnas _archivo y _cargado_en
+  → silver.ventas          tipos, dedupe por (tienda, ticket, línea), reglas → cuarentena
+  → gold.fact_ventas       una fila por línea de venta
+  → gold.ventas_dia_tienda agregado diario para el dashboard
+  → Power BI (actualización 6:45 a. m.)
+Orquestación: job a las 4:15 a. m. con reintentos; alerta si a las 6:30 no terminó.`,
+      modelo: `fact_ventas(fecha_key, tienda_key, producto_key, ticket_id, linea, cantidad, monto, es_devolucion)
+dim_tienda(tienda_key, nombre, ciudad, region, gerente)
+dim_producto(producto_key, sku, nombre, categoria, marca)
+dim_fecha(fecha_key, fecha, semana, mes, anio, es_feriado)
+Granularidad: una fila por línea de ticket.`,
+      calidad: ['Cada tienda activa envió su archivo (si falta, alerta con la lista de tiendas).', 'Llave única tienda + ticket + línea.', 'Montos y cantidades dentro de rangos razonables; fechas del día esperado.', 'Reconciliación diaria del total por tienda contra el cierre de caja (diferencia menor a 0.1%).'],
+      operacion: ['Reproceso de los últimos 3 días en cada corrida para capturar devoluciones (MERGE por llave, idempotente).', 'Backfill por rango de fechas para corregir histórico.', 'Sello de "última actualización" visible en el dashboard.', 'Runbook: archivo tardío, archivo duplicado, tienda nueva.'],
+      compromisos: ['Batch diario en lugar de streaming: el uso es una vez al día y cuesta mucho menos.', 'Tabla gold agregada para que el dashboard no recorra miles de millones de filas.', 'Si mañana piden ventas cada hora, el mismo diseño pasa a micro-batch cambiando la frecuencia del job.'],
+      evalua: 'Que empieces preguntando, que la granularidad esté clara, que resuelvas las correcciones de días anteriores sin duplicar y que propongas una validación contra finanzas.',
+      errores: ['Proponer streaming sin necesidad.', 'Cargar con INSERT y duplicar las ventas en cada reproceso.', 'Olvidar las tiendas que no enviaron archivo: el total baja y nadie se entera.'],
+      rubrica: ['Hice preguntas de requisitos antes de proponer la arquitectura.', 'Estimé el volumen con números.', 'Definí la granularidad de la tabla de hechos.', 'Propuse capas (bronze, silver, gold) con su propósito.', 'Resolví las correcciones tardías de forma idempotente.', 'Incluí pruebas de calidad y una reconciliación con la fuente.', 'Definí el SLA, las alertas y qué pasa si falla.', 'Expliqué al menos un compromiso (costo vs. frescura u otro).'] },
+
+    { id: 'c2', titulo: 'Pagos con detección de fraude casi en tiempo real', rol: 'DE', nivel: 'Senior',
+      enunciado: 'Una fintech procesa pagos con tarjeta. Quieren marcar transacciones sospechosas en menos de un minuto y además tener reportes diarios de volumen y fraude. Diseña el sistema de datos.',
+      preguntas: [
+        ['¿Qué significa "menos de un minuto": para bloquear o para alertar?', 'Para alertar al equipo de riesgo; el bloqueo lo hace otro sistema.'],
+        ['¿Cuántas transacciones por segundo en hora pico?', 'Unas 300 por segundo; 8 millones al día.'],
+        ['¿Qué reglas definen "sospechosa"?', 'Por ahora reglas: monto alto, muchos intentos en poco tiempo, país distinto al habitual.'],
+        ['¿Pueden llegar eventos duplicados o desordenados?', 'Sí; el proveedor reintenta envíos.'],
+        ['¿Qué datos son sensibles?', 'El número de tarjeta: llega ya tokenizado, nunca en claro.']
+      ],
+      estimacion: `Pico: 300 eventos/s × ~1 KB = 0.3 MB/s (manejable para streaming)
+Día: 8 M eventos ≈ 8 GB crudo ≈ 1.5 GB en Delta
+Ventanas de 10 minutos por tarjeta → estado acotado en memoria`,
+      arquitectura: `Servicio de pagos → cola de eventos (Kafka / Event Hubs)
+  → Streaming (Structured Streaming / Lakeflow)
+       dedupe por transaccion_id + watermark de 10 min
+       reglas por ventana (intentos por tarjeta en 5 min, monto, país)
+  → silver.pagos (Delta)  y  gold.alertas_fraude → notificación al equipo de riesgo
+Batch nocturno: gold.kpi_pagos_dia y reconciliación contra el procesador de pagos`,
+      modelo: `silver.pagos(transaccion_id, tarjeta_token, comercio_id, monto, moneda, pais, ts_evento, ts_ingesta, estado)
+gold.alertas_fraude(alerta_id, transaccion_id, regla, puntaje, ts_alerta, revisada_por, resultado)
+gold.kpi_pagos_dia(fecha, comercio_id, transacciones, monto, alertas, fraude_confirmado)`,
+      calidad: ['Sin duplicados por transaccion_id después del dedupe.', 'Retraso (lag) entre evento e ingesta medido y con alerta si supera 60 s.', 'Reconciliación diaria del total contra el procesador de pagos.', 'Esquema validado al entrar; eventos inválidos a una cola de errores.'],
+      operacion: ['Checkpoints del streaming para retomar sin perder ni duplicar.', 'Tablero de salud: eventos por segundo, lag, errores.', 'Guardia definida para alertas fuera de horario.', 'Reprocesar desde la cola si hay que corregir una regla.'],
+      compromisos: ['Streaming aquí sí se justifica: el valor está en reaccionar en segundos.', 'Watermark de 10 minutos: equilibrio entre esperar eventos tardíos y usar poca memoria.', 'Reglas primero; un modelo de machine learning después, cuando haya fraudes confirmados para entrenarlo.', 'Solo tokens de tarjeta; acceso a los datos de clientes restringido por grupo y auditado.'],
+      evalua: 'Que sepas cuándo el tiempo real es necesario, que manejes duplicados y eventos tardíos, que separes la vía rápida (alertas) de la vía batch (reportes y reconciliación) y que cuides los datos sensibles.',
+      errores: ['Ignorar duplicados y desorden de eventos.', 'Guardar números de tarjeta en claro.', 'No tener forma de saber si el streaming se atrasó.'],
+      rubrica: ['Aclaré qué significa "tiempo real" para el negocio.', 'Estimé la carga en el pico (eventos por segundo).', 'Usé una cola de eventos y un proceso de streaming.', 'Manejé duplicados y eventos tardíos (dedupe y watermark).', 'Separé alertas en tiempo real de los reportes batch.', 'Incluí la reconciliación contra la fuente.', 'Protegí los datos sensibles (tokens, permisos, auditoría).', 'Expliqué cómo monitorear el lag y qué hacer si falla.'] },
+
+    { id: 'c3', titulo: 'Ingesta diaria desde una API externa con límites', rol: 'DE', nivel: 'Intermedio',
+      enunciado: 'Necesitamos traer cada día los datos de una API de un proveedor (por ejemplo, resultados deportivos o tipos de cambio) para análisis. La API pagina los resultados y permite 60 llamadas por minuto. Diseña la ingesta.',
+      preguntas: [
+        ['¿Cuántos registros por día y cuánto histórico?', 'Unos 20,000 registros diarios; histórico de 5 años para la carga inicial.'],
+        ['¿La API permite filtrar por fecha de modificación?', 'Sí, con el parámetro updated_since.'],
+        ['¿Los registros se corrigen después?', 'Sí, durante los 2 días siguientes.'],
+        ['¿Cómo se autentica?', 'Con una clave de API.'],
+        ['¿Qué pasa si la API cambia su formato?', 'El proveedor avisa a veces, pero no siempre.']
+      ],
+      estimacion: `20,000 registros / 100 por página = 200 llamadas/día → unos 4 minutos con el límite
+Carga inicial: 5 años ≈ 36 M registros → 365,000 llamadas ≈ 4–5 días a 60/min
+→ se hace por rangos de fechas, en partes, guardando el avance`,
+      arquitectura: `Job diario (Python)
+  → pide páginas con updated_since = último watermark − 2 días
+  → guarda cada respuesta JSON tal cual en bronze (con fecha de carga y página)
+  → silver: aplana el JSON, tipa, dedupe por id, MERGE
+  → gold: tablas para análisis
+Clave de API en un gestor de secretos; reintentos con espera creciente ante 429 y 5xx.`,
+      modelo: `bronze.api_raw(_carga_id, _pagina, _cargado_en, payload JSON)
+silver.registros(id, fecha_evento, ..., actualizado_en)
+etl_control(proceso, ultima_marca, ultima_ejecucion, estado)`,
+      calidad: ['Total de registros recibidos igual al total que informa la API.', 'Esquema validado al aplanar: si falta un campo obligatorio, se detiene y alerta.', 'Sin duplicados por id en silver.', 'Frescura: el dato más reciente es de ayer.'],
+      operacion: ['Watermark guardado solo cuando la carga termina bien.', 'Reintentos con espera 1, 2, 4 minutos; respeta el límite de 60 llamadas por minuto.', 'La carga inicial guarda su avance para continuar si se corta.', 'Registro por ejecución: páginas, registros, errores, duración.'],
+      compromisos: ['Guardar el JSON crudo cuesta poco y permite reprocesar si cambia la lógica.', 'Relectura de 2 días: un poco más de llamadas a cambio de capturar correcciones.', 'Python simple es suficiente para este volumen; no hace falta Spark para la descarga.'],
+      evalua: 'Paginación, límites de la API, reintentos, manejo de secretos, carga incremental con datos corregidos y la carga histórica inicial.',
+      errores: ['Pedir solo la primera página.', 'Escribir la clave de la API en el código.', 'Actualizar el watermark aunque la carga haya fallado a la mitad.'],
+      rubrica: ['Pregunté por volumen, filtros por fecha y correcciones.', 'Calculé cuántas llamadas necesito y cuánto tardan con el límite.', 'Manejé la paginación completa.', 'Incluí reintentos con espera para 429 y errores 5xx.', 'Guardé el dato crudo en bronze antes de transformarlo.', 'Diseñé la carga incremental con watermark y relectura.', 'Planifiqué la carga histórica inicial por partes.', 'Guardé la clave en un gestor de secretos.'] },
+
+    { id: 'c4', titulo: 'Inventario y producción desde un ERP con CDC', rol: 'DE', nivel: 'Senior',
+      enunciado: 'Una planta industrial usa un ERP con base de datos relacional. Operaciones quiere ver el inventario y el avance de producción cada 15 minutos, sin afectar el rendimiento del ERP. Diseña la solución.',
+      preguntas: [
+        ['¿Qué tablas y cuántas filas cambian por día?', 'Movimientos de inventario (~200,000 por día), órdenes de producción, materiales.'],
+        ['¿Los registros se actualizan y se borran?', 'Sí, las órdenes cambian de estado y a veces se anulan.'],
+        ['¿Podemos consultar el ERP en horario laboral?', 'Solo con cuidado: consultas pesadas lo ralentizan.'],
+        ['¿Cuál es la fuente de verdad del inventario?', 'El cierre de inventario del ERP al final del día.'],
+        ['¿Quién usa los datos?', 'Supervisores en un tablero y planificación en reportes diarios.']
+      ],
+      estimacion: `200,000 movimientos/día ≈ 2,100 cada 15 minutos (volumen bajo)
+El reto no es el volumen: es leer cambios sin cargar el ERP y reflejar actualizaciones y anulaciones`,
+      arquitectura: `ERP (base relacional)
+  → CDC desde el log de transacciones (no consultas pesadas a las tablas)
+  → bronze.cdc_* (cada cambio con operación I/U/D y su orden)
+  → silver: APPLY CHANGES / MERGE en orden → tablas actuales; historial SCD 2 de las órdenes
+  → gold.inventario_actual, gold.avance_produccion (cada 15 min)
+  → tablero de operaciones; reporte diario conciliado con el cierre del ERP`,
+      modelo: `silver.ordenes_produccion (SCD 2: estado y fechas de vigencia)
+fact_movimientos_inventario(fecha, material_key, almacen_key, tipo_mov, cantidad)
+snapshot_inventario_dia(fecha, material_key, almacen_key, existencia)   ← foto diaria
+gold.inventario_actual(material, almacen, existencia, actualizado_en)`,
+      calidad: ['Aplicar los cambios en el orden del log (si no, una anulación puede quedar antes que la creación).', 'Existencia nunca negativa salvo que el ERP lo permita (alerta).', 'Conciliación diaria del inventario de gold contra el cierre del ERP.', 'Frescura: ningún tablero con más de 30 minutos de atraso sin alerta.'],
+      operacion: ['Micro-batch cada 15 minutos con checkpoint.', 'Si el CDC se cae, se retoma desde la última posición del log.', 'Recarga completa de una tabla como plan de recuperación.', 'Coordinación con TI del ERP: ventanas de mantenimiento y cambios de esquema.'],
+      compromisos: ['CDC en vez de consultas repetidas: no carga al ERP y captura borrados.', 'Micro-batch de 15 minutos: suficiente para supervisores y más barato que streaming continuo.', 'Foto diaria del inventario para análisis histórico sin recalcular todos los movimientos.'],
+      evalua: 'Que conozcas CDC y sus detalles (orden, borrados), que protejas el sistema de origen, que distingas el estado actual del histórico y que concilies con la fuente de verdad.',
+      errores: ['Consultar el ERP completo cada 15 minutos.', 'Ignorar borrados y anulaciones.', 'Aplicar cambios sin respetar el orden.'],
+      rubrica: ['Pregunté si los registros se actualizan y se borran.', 'Protegí el sistema de origen (CDC o réplica, no consultas pesadas).', 'Apliqué los cambios en orden con MERGE o APPLY CHANGES.', 'Separé el estado actual del historial (SCD 2 o snapshots).', 'Elegí una frecuencia justificada por el uso.', 'Concilié contra la fuente de verdad del ERP.', 'Definí cómo recuperarme si el CDC falla.', 'Expliqué al menos un compromiso del diseño.'] },
+
+    { id: 'c5', titulo: 'Analista: retención y embudo de un e-commerce', rol: 'DA', nivel: 'Semi-senior',
+      enunciado: 'El equipo de producto de una tienda en línea siente que "los clientes nuevos no vuelven". Te piden un análisis y un dashboard para seguir la retención y el embudo de compra. ¿Cómo lo abordas?',
+      preguntas: [
+        ['¿Qué decisión quieren tomar?', 'Decidir si invertir en un programa de fidelización o en mejorar el proceso de compra.'],
+        ['¿Qué es un "cliente nuevo" y qué es "volver"?', 'Primera compra en el mes; volver = otra compra en los 90 días siguientes.'],
+        ['¿Qué datos hay?', 'Pedidos, clientes y eventos web (visita, carrito, checkout, compra).'],
+        ['¿Hay cambios recientes que expliquen algo?', 'Cambiaron el proceso de pago hace dos meses.'],
+        ['¿Quién usará el dashboard?', 'Producto y marketing, una vez por semana.']
+      ],
+      estimacion: `~40,000 pedidos/mes y ~1.5 M eventos web/mes
+Volumen pequeño para un modelo en Power BI con tablas agregadas por día y cohorte`,
+      arquitectura: `Fuentes: base de pedidos + eventos web
+  → modelo: fact_pedidos, fact_eventos_embudo, dim_cliente (con mes de cohorte), dim_fecha, dim_canal
+  → medidas: retención por cohorte (mes 1, 2, 3), conversión por paso del embudo, ticket promedio
+  → dashboard: matriz de cohortes, embudo por semana y canal, comparación antes/después del cambio de pago`,
+      modelo: `Retención mes 1 = clientes de la cohorte que compraron en el mes siguiente
+                  ÷ clientes de la cohorte
+Conversión del embudo = usuarios que llegan a cada paso ÷ usuarios del paso anterior
+(definiciones escritas y aprobadas por producto antes de construir)`,
+      calidad: ['Total de pedidos del modelo igual al del sistema de pedidos.', 'Un cliente pertenece a una sola cohorte (su primera compra).', 'Eventos web sin duplicados por sesión y paso.', 'Revisión con producto de 3 clientes conocidos para validar la lógica.'],
+      operacion: ['Actualización diaria; se revisa semanalmente.', 'Definiciones documentadas en el modelo (descripción de cada medida).', 'Alertas simples: caída de conversión mayor a 20% semana contra semana.'],
+      compromisos: ['Retención a 90 días es más estable que a 30, pero tarda más en mostrar cambios.', 'El cambio de pago coincide con la caída, pero coincidir no prueba causa: propongo una prueba A/B o comparar cohortes antes y después controlando el canal.', 'Primero un análisis puntual para responder la pregunta; el dashboard después, para seguirla.'],
+      evalua: 'Definiciones exactas de las métricas, cohortes bien construidas, pensamiento de hipótesis (no solo describir), cuidado con causalidad y una recomendación para el negocio.',
+      errores: ['Calcular retención sin definir cohortes.', 'Concluir que el cambio de pago causó la caída solo porque ocurrieron al mismo tiempo.', 'Entregar un dashboard sin una respuesta concreta a la pregunta.'],
+      rubrica: ['Pregunté qué decisión se quiere tomar.', 'Definí "cliente nuevo" y "volver" de forma exacta.', 'Construí la retención por cohortes.', 'Analicé el embudo paso a paso.', 'Formulé hipótesis (por ejemplo, el cambio en el pago).', 'Distinguí correlación de causa y propuse cómo comprobarlo.', 'Validé los números contra la fuente.', 'Terminé con una recomendación concreta.'] }
+  ];
+  root.LABBANCO.planCaso = [
+    ['Minutos 0–5: ', 'Preguntas de requisitos y supuestos dichos en voz alta.'],
+    ['Minutos 5–10: ', 'Estimación de volumen y frecuencia.'],
+    ['Minutos 10–25: ', 'Arquitectura de punta a punta y modelo de datos.'],
+    ['Minutos 25–35: ', 'Calidad, operación (fallos, SLA, backfill) y seguridad.'],
+    ['Minutos 35–45: ', 'Compromisos, costos, cómo crecería y preguntas del entrevistador.']
+  ];
+
+
+  /* ---------- Vista de un caso de diseño (la usan "casos" y el simulador) ---------- */
+  root.LABBANCO.cuerpoCaso = function (k, opciones) {
+    const doc = root.document, o = opciones || {};
+    const mk = (tag, cls, txt) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const body = mk('div', 'bk-body');
+    const sec = (t, nodo, cls) => { const s = mk('div', 'bk-sec ' + (cls || '')); s.appendChild(mk('div', 'bk-h', t)); s.appendChild(nodo); body.appendChild(s); };
+    const lista = arr => { const u = mk('ul', 'bk-ul'); arr.forEach(x => u.appendChild(mk('li', '', x))); return u; };
+    const pre = t => mk('pre', '', t);
+    if (!o.sinEnunciado) sec('📋 Enunciado', mk('p', '', k.enunciado), 'resp');
+    const pq = mk('ul', 'bk-ul'); k.preguntas.forEach(x => { const li = mk('li'); li.appendChild(mk('b', '', x[0] + ' ')); li.appendChild(doc.createTextNode('→ ' + x[1])); pq.appendChild(li); });
+    sec('❓ Preguntas que harías (y lo que respondería el entrevistador)', pq);
+    sec('🔢 Estimación', pre(k.estimacion), 'code');
+    sec('🏗️ Arquitectura', pre(k.arquitectura), 'code');
+    sec('🧱 Modelo de datos', pre(k.modelo), 'code');
+    sec('✅ Calidad', lista(k.calidad));
+    sec('⚙️ Operación', lista(k.operacion));
+    sec('⚖️ Compromisos y costos', lista(k.compromisos));
+    sec('🎯 Qué evalúa el entrevistador', mk('p', '', k.evalua));
+    sec('⚠️ Errores a evitar', lista(k.errores), 'evita');
+    if (!o.sinRubrica) sec('📝 Rúbrica para autoevaluarte', lista(k.rubrica));
+    return body;
+  };
+  root.LABBANCO.renderCasos = function (c) {
+    const B = root.LABBANCO, doc = root.document;
+    const mk = (tag, cls, txt) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const wrap = mk('div', 'banco');
+    wrap.appendChild(mk('h4', '', 'Cómo repartir 45 minutos en una entrevista de diseño'));
+    const pl = mk('ol', 'bk-check'); B.planCaso.forEach(x => { const li = mk('li'); li.appendChild(mk('b', '', x[0])); li.appendChild(doc.createTextNode(x[1])); pl.appendChild(li); }); wrap.appendChild(pl);
+    wrap.appendChild(mk('h4', '', 'Los 5 casos'));
+    B.casos.forEach((k, i) => {
+      const d = mk('details', 'bk-card'), s = mk('summary');
+      s.appendChild(mk('span', 'bk-n', String(i + 1))); s.appendChild(mk('span', 'bk-q', k.titulo));
+      const tags = mk('span', 'bk-tags'); tags.appendChild(mk('span', 'bk-tag ' + (k.nivel === 'Senior' ? 'sr' : 'int'), k.nivel)); tags.appendChild(mk('span', 'bk-tag rol', k.rol)); s.appendChild(tags);
+      d.appendChild(s); d.appendChild(B.cuerpoCaso(k)); wrap.appendChild(d);
+    });
+    c.appendChild(wrap);
+  };
   /* ---------- Vista: filtros y tarjetas (la usa la lección "preguntas30") ---------- */
   root.LABBANCO.render = function (c, cual) {
     const B = root.LABBANCO, doc = root.document;
+    if (cual === 'casos') return B.renderCasos(c);
     const LISTA = B[cual || 'preguntas'];
     const CATS = [...new Set(LISTA.map(q => q.cat))];
     const mk = (tag, cls, txt) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -591,11 +840,18 @@ Unity Catalog) + máscara en la columna salario.`,
         tags.appendChild(mk('span', 'bk-tag', q.cat));
         tags.appendChild(mk('span', 'bk-tag ' + (q.nivel === 'Senior' ? 'sr' : 'int'), q.nivel));
         tags.appendChild(mk('span', 'bk-tag rol', q.rol === 'DE y DA' ? 'DE · DA' : q.rol));
+        if (q.niveles) tags.appendChild(mk('span', 'bk-tag nv', '📈 3 niveles'));
         s.appendChild(tags); d.appendChild(s);
         const body = mk('div', 'bk-body');
         seccion(body, '✅ Respuesta', q.respuesta, 'resp');
         seccion(body, '🎯 Por qué la preguntan', q.porque);
         seccion(body, '🧪 Ejemplo', q.ejemplo, 'code');
+        if (q.niveles) {
+          const nv = mk('div', 'bk-sec'); nv.appendChild(mk('div', 'bk-h', '📈 Cómo responde cada nivel'));
+          const g = mk('div', 'bk-niv');
+          ['Junior', 'Semi-senior', 'Senior'].forEach((t, i) => { const f = mk('div', 'bk-nv n' + i); f.appendChild(mk('b', '', t)); f.appendChild(mk('span', '', q.niveles[i])); g.appendChild(f); });
+          nv.appendChild(g); body.appendChild(nv);
+        }
         seccion(body, '🗣️ Cómo contarlo', q.contar);
         seccion(body, '⚠️ Error a evitar', q.evita, 'evita');
         d.appendChild(body); lista.appendChild(d);
@@ -628,7 +884,17 @@ Unity Catalog) + máscara en la columna salario.`,
       banco: 'sistemas',
       tip: 'En una entrevista de diseño, dedica los primeros 5 minutos a preguntar: objetivo, usuarios, frecuencia, volumen, calidad y SLA. Luego di en voz alta las suposiciones que tomas y diseña con ellas.'
     };
+    LAB.lessons.casos = {
+      titulo: 'Casos de diseño resueltos de punta a punta',
+      facil: [
+        'En una entrevista de diseño no basta con saber las piezas: hay que <b>encadenarlas</b> en 30 a 45 minutos, en voz alta. Aquí tienes 5 casos completos resueltos en el orden que espera el entrevistador: preguntas, estimación, arquitectura, modelo, calidad, operación y compromisos.',
+        'Cómo practicar: lee solo el título y el enunciado, pon un cronómetro de 30 minutos y resuélvelo en una hoja o en voz alta. Después abre el caso y califícate con la <b>rúbrica</b> del final. Las cifras de cada caso son supuestos del ejercicio.',
+        'Hay 4 casos de Data Engineer (batch, streaming, API y CDC desde un ERP) y 1 de Data Analyst (retención y embudo). También puedes practicarlos en el <b>Simulador de entrevista</b>, que elige uno al azar.'
+      ],
+      banco: 'casos',
+      tip: 'Di tus supuestos en voz alta ("asumo 5 millones de filas por día") y vuelve a ellos al justificar cada decisión. Al final, menciona qué cambiarías si crecen el volumen o la frecuencia.'
+    };
     const ent = LAB.path.find(p => p.t === 'Entrevista técnica');
-    if (ent) ['disenosis', 'preguntas30'].forEach(id => { if (ent.items.indexOf(id) < 0) ent.items.push(id); });
+    if (ent) ['disenosis', 'casos', 'preguntas30'].forEach(id => { if (ent.items.indexOf(id) < 0) ent.items.push(id); });
   }
 })(typeof window !== 'undefined' ? window : globalThis);

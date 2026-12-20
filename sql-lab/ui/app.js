@@ -169,6 +169,7 @@
     if (Ls.patrones) { c.appendChild(el('h4', '', 'Patrones que debes reconocer')); var g2 = el('div', 'parts'); Ls.patrones.forEach(function (p) { g2.appendChild(el('div', '', p[0])); g2.appendChild(el('div', '', p[1])); }); c.appendChild(g2); }
     if (Ls.qa) { c.appendChild(el('h4', '', 'Preguntas y respuestas')); var qa = el('div', 'qa'); Ls.qa.forEach(function (x) { var d = el('details'); d.appendChild(el('summary', '', x[0])); d.appendChild(el('p', '', x[1])); qa.appendChild(d); }); c.appendChild(qa); }
     if (Ls.banco && window.LABBANCO) window.LABBANCO.render(c, Ls.banco);
+    if (Ls.sim && window.LABSIM) window.LABSIM.render(c);
     if (Ls.ejemplos) {
       c.appendChild(el('h4', '', 'Pruébalo'));
       var exs = el('div', 'exs');
@@ -275,7 +276,7 @@
     c.appendChild(meta);
     c.appendChild(el('p', 'enun', q.enunciado));
     var h = el('div', 'helps');
-    var lock = !!timer;
+    var lock = !!timer || !!(window.LABSIM && window.LABSIM.bloquea(q.id));
     var bh = btn('', '💡 Pista', '💡 Hint', function () { shown.hint = !shown.hint; if (shown.hint) { PG.pista(st, q.id); save(); } renderCard(); track('sql_lab_hint', { reto: q.id }); }); bh.disabled = lock;
     var bs = btn('', 'Ver solución', 'Show solution', function () { shown.sol = !shown.sol; if (shown.sol) { PG.solucion(st, q.id); save(); } renderCard(); track('sql_lab_solution', { reto: q.id }); }); bs.disabled = lock;
     var bt = btn(timer ? 'on' : '', timer ? '⏹ Detener' : '⏱ Modo entrevista', timer ? '⏹ Stop' : '⏱ Interview mode', function () { if (timer) { stopTimer(); renderCard(); } else { shown = {}; startTimer(); } });
@@ -364,7 +365,7 @@
     if (!sql.trim()) { fb(false, 'Todavía no hay respuesta', 'Escribe tu SQL en el editor y vuelve a verificar.'); return; }
     var r; try { r = ENG.verify(SQL, st.db, q, sql); } catch (e) { r = { ok: false, msg: 'Error al verificar: ' + e.message }; }
     track('sql_lab_verify', { reto: q.id, correcto: r.ok ? 1 : 0 });
-    PG.intento(st, q.id, r.ok); save();
+    PG.intento(st, q.id, r.ok); save(); if (window.LABSIM) window.LABSIM.resultado(q.id, r.ok);
     var spent = timer ? (q.nivel === 'Avanzado' ? 900 : q.nivel === 'Intermedio' ? 600 : 300) - tLeft : null;
     if (r.ok) {
       var first = !st.solved[q.id]; st.solved[q.id] = true; stopTimer(); save(); renderDbs(); renderList(); renderPath(); renderCard();
@@ -447,6 +448,11 @@
   msg('', 'Cargando el motor SQL…', 'Un momento: SQLite se está iniciando en tu navegador.');
   window.initSqlJs({ locateFile: function (f) { return 'motor/' + f; } }).then(function (S) {
     SQL = S; $('btnRun').disabled = false; $('btnVerify').disabled = false; loadDb();
+  if (window.LABSIM) window.LABSIM.init({ lab: 'sql', clave: 'sf-sqllab-sim', retos: ALL,
+    tema: function (t) { return TOP[t] ? TOP[t][1] : t; }, resuelto: function (id) { return !!st.solved[id]; },
+    tieneLeccion: function (t) { return !!LAB.lessons[t]; }, abrirLeccion: function (t) { openLesson(t); },
+    abrirSim: function () { openLesson('simulador'); }, track: function (n, p) { track('sql_lab_' + n, p); },
+    irReto: function (id) { var q = ALL.filter(function (x) { return x.id === id; })[0]; if (!q) return; keepDraft(); stopTimer(); hideFb(); st.view = 'retos'; st.q = id; if (q.db !== st.db) { st.db = q.db; save(); loadDb(true); } else applyView(); selectQ(id, true); renderList(); $('qcard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
     if (st.view === 'learn' && !st.read.intro) { st.read.intro = true; save(); renderPath(); }
     var seen = null; try { seen = localStorage.getItem(TOUR_KEY); } catch (e) {}
     if (!seen) setTimeout(function () { tourStep(0); }, 600);
