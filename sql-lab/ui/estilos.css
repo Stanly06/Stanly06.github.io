@@ -367,3 +367,31 @@ th:last-child,td:last-child{border-right:0}
 .tw::-webkit-scrollbar-track,.tw-top::-webkit-scrollbar-track{background:var(--ink-3);border-radius:99px}
 .tw::-webkit-scrollbar-thumb,.tw-top::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--sea) 55%,var(--ink-4));border-radius:99px}
 @media (max-width:600px){.tw-info{display:none}}
+
+/* Banco de 30 preguntas de entrevista */
+.banco{margin-top:14px}
+.bk-bar{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--ink-2);margin-bottom:12px}
+.bk-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bk-lbl{font-size:12px;font-weight:700;color:var(--muted);min-width:46px}
+.bk-chip{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.bk-chip[aria-pressed="true"]{background:var(--sea);border-color:var(--sea);color:var(--ink)}
+.bk-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bk-buscar{flex:1;min-width:200px;font:inherit;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--ink);color:inherit}
+.bk-info{font-size:12.5px;color:var(--muted)}
+.bk-card{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--ink-2)}
+.bk-card summary{cursor:pointer;padding:11px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;list-style:none}
+.bk-card summary::-webkit-details-marker{display:none}
+.bk-n{font-weight:800;font-size:12px;min-width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line)}
+.bk-q{font-weight:700;flex:1;min-width:220px}
+.bk-tags{display:flex;gap:4px;flex-wrap:wrap}
+.bk-tag{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.bk-tag.sr{border-color:var(--hib);color:var(--hib)}
+.bk-tag.int{border-color:var(--ok);color:var(--ok)}
+.bk-body{padding:0 14px 14px;display:grid;gap:10px}
+.bk-sec .bk-h{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin-bottom:4px}
+.bk-sec p{margin:0;line-height:1.55}
+.bk-sec.resp p{font-size:15px}
+.bk-sec pre{margin:0;padding:10px 12px;border-radius:8px;background:var(--ink);font-family:var(--f-m);border:1px solid var(--line);overflow:auto;font-size:12.5px;line-height:1.5;white-space:pre}
+.bk-sec.evita{border-left:3px solid var(--mango);padding-left:10px}
+.bk-vacio{color:var(--muted)}
+.bk-body{grid-template-columns:minmax(0,1fr)}.bk-body>*{min-width:0}.bk-sec p{overflow-wrap:anywhere}

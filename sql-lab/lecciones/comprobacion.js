@@ -117,6 +117,9 @@
       ['¿Qué es normalizar?', ['Ordenar datos', 'Separar los datos en tablas para no repetir información', 'Poner todo en minúsculas'], 1, 'Evita repetir datos y errores de actualización.']] },
     sistema: { obj: ['Diseñar una plataforma de datos de punta a punta.', 'Explicar compromisos: volumen, latencia, costos y gobierno.'], q: [
       ['¿Qué preguntas primero en una entrevista de diseño?', ['La herramienta favorita del entrevistador', 'Requisitos: quién usa los datos, cada cuánto y cuánto volumen', 'El salario'], 1, 'Los requisitos guían todas las decisiones.'],
-      ['Para BI se recomienda…', ['Copo de nieve siempre', 'Esquema estrella', 'Una sola tabla gigante'], 1, 'Menos JOINs y más fácil para el analista; Power BI recomienda estrella.']] }
+      ['Para BI se recomienda…', ['Copo de nieve siempre', 'Esquema estrella', 'Una sola tabla gigante'], 1, 'Menos JOINs y más fácil para el analista; Power BI recomienda estrella.']] },
+    preguntas30: { obj: ['Responder las preguntas más frecuentes de Data Engineer y Data Analyst con respuesta, porqué y ejemplo.', 'Contar tu experiencia con estructura (STAR) y evitar los errores típicos.'], q: [
+      ['¿Qué significa que un pipeline sea idempotente?', ['Que corre muy rápido', 'Que correrlo varias veces con la misma entrada deja el mismo resultado', 'Que nunca falla'], 1, 'Se logra con MERGE por llave, deduplicación y reemplazo de particiones.'],
+      ['Las ventas cayeron 20% esta semana. ¿Qué revisas primero?', ['Que el dato esté completo (carga, días faltantes, definiciones)', 'La competencia', 'Bajar los precios'], 0, 'Primero confirmas que la caída es real; luego descompones y segmentas.']] }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

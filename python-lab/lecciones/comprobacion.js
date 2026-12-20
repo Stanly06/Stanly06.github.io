@@ -147,6 +147,9 @@
       ['¿Qué hace defaultdict(list)?', ['Crea una lista vacía cuando la llave no existe', 'Ordena', 'Quita duplicados'], 0, 'Ideal para agrupar.']] },
     teoria: { obj: ['Responder preguntas de teoría de Python para datos.', 'Explicar con ejemplos y compromisos.'], q: [
       ['¿Diferencia entre lista y tupla?', ['Ninguna', 'La tupla no se puede modificar', 'La lista es más rápida siempre'], 1, 'Por eso una tupla puede ser llave de diccionario.'],
-      ['¿pandas o PySpark para 500 GB?', ['pandas', 'PySpark (o motores distribuidos)', 'Excel'], 1, 'pandas trabaja en una máquina y en memoria.']] }
+      ['¿pandas o PySpark para 500 GB?', ['pandas', 'PySpark (o motores distribuidos)', 'Excel'], 1, 'pandas trabaja en una máquina y en memoria.']] },
+    preguntas30: { obj: ['Responder las preguntas más frecuentes de Data Engineer y Data Analyst con respuesta, porqué y ejemplo.', 'Contar tu experiencia con estructura (STAR) y evitar los errores típicos.'], q: [
+      ['¿Qué significa que un pipeline sea idempotente?', ['Que corre muy rápido', 'Que correrlo varias veces con la misma entrada deja el mismo resultado', 'Que nunca falla'], 1, 'Se logra con MERGE por llave, deduplicación y reemplazo de particiones.'],
+      ['Las ventas cayeron 20% esta semana. ¿Qué revisas primero?', ['Que el dato esté completo (carga, días faltantes, definiciones)', 'La competencia', 'Bajar los precios'], 0, 'Primero confirmas que la caída es real; luego descompones y segmentas.']] }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

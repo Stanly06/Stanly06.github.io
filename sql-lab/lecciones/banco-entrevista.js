@@ -1,0 +1,438 @@
+/* ============================================================
+   lecciones/banco-entrevista.js  (el mismo archivo en SQL Lab y Python Lab)
+   Las 30 preguntas más frecuentes en entrevistas de Data Engineer
+   y Data Analyst (nivel intermedio y senior), seleccionadas a partir
+   de las guías de entrevista publicadas en 2026 (SQL, Python,
+   modelado, pipelines y diseño de sistemas, calidad, negocio y
+   preguntas de comportamiento).
+
+   Cada pregunta trae:
+   - respuesta: lo que debes decir, con el concepto bien explicado
+   - porque:    qué evalúa el entrevistador con esa pregunta
+   - ejemplo:   código o un caso concreto
+   - contar:    cómo contarlo como una historia breve (ejemplo para
+                adaptar a tu propia experiencia, no para copiar)
+   - evita:     el error típico que resta puntos
+   ============================================================ */
+(function (root) {
+  'use strict';
+  const P = String.raw;
+  root.LABBANCO = {
+    categorias: ['SQL', 'Python', 'Modelado', 'Pipelines y sistemas', 'Calidad y gobierno', 'Análisis y negocio', 'Comportamiento'],
+    preguntas: [
+      /* ---------------- SQL ---------------- */
+      { id: 'b1', cat: 'SQL', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: '¿En qué orden ejecuta SQL una consulta? ¿Por qué no puedo usar un alias del SELECT en el WHERE?',
+        respuesta: 'Aunque se escribe SELECT → FROM → WHERE…, la base lo ejecuta así: FROM (y JOIN) → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT. Por eso el WHERE no conoce los alias del SELECT: todavía no existen cuando se filtra. En cambio, ORDER BY sí puede usarlos porque va después del SELECT.',
+        porque: 'Es la base para entender casi todos los errores de SQL. Quien conoce el orden lógico sabe por qué un filtro sobre un agregado va en HAVING y por qué una función de ventana no se puede filtrar en el mismo nivel.',
+        ejemplo: P`-- Error: el WHERE no conoce "total"
+SELECT cliente_id, SUM(monto) AS total FROM pagos WHERE total > 1000 GROUP BY cliente_id;
+
+-- Correcto: filtrar el agregado en HAVING
+SELECT cliente_id, SUM(monto) AS total
+FROM pagos
+GROUP BY cliente_id
+HAVING SUM(monto) > 1000
+ORDER BY total DESC;   -- aquí sí sirve el alias`,
+        contar: 'Responde con el orden y remata con la consecuencia práctica: "por eso los filtros sobre agregados van en HAVING y para filtrar una función de ventana uso una CTE o QUALIFY en Databricks/Snowflake".',
+        evita: 'Recitar el orden sin explicar para qué sirve saberlo.' },
+      { id: 'b2', cat: 'SQL', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: '¿Cuál es la diferencia entre INNER, LEFT, RIGHT y FULL JOIN? ¿Cuándo un JOIN duplica filas?',
+        respuesta: 'INNER deja solo las filas con pareja en ambas tablas. LEFT conserva todas las de la izquierda y rellena con NULL lo que no tiene pareja; RIGHT es lo mismo al revés; FULL conserva todo de ambos lados. Un JOIN duplica filas cuando la llave se repite en la tabla derecha: si un pedido tiene 3 ítems, el pedido aparece 3 veces. Por eso, antes de sumar montos del pedido después de un JOIN con ítems, hay que agregar primero o usar la granularidad correcta.',
+        porque: 'Los errores de JOIN son la causa número uno de KPIs inflados en reportes. El entrevistador quiere ver que piensas en la granularidad y no solo en la sintaxis.',
+        ejemplo: P`-- Mal: el total de envío se multiplica por la cantidad de ítems
+SELECT SUM(p.costo_envio) FROM pedidos p JOIN pedido_items i ON i.pedido_id = p.id;
+
+-- Bien: se suma a la granularidad del pedido
+SELECT SUM(costo_envio) FROM pedidos
+WHERE id IN (SELECT pedido_id FROM pedido_items);`,
+        contar: '"En un análisis, el total de un reporte salía 2.6 veces más alto que en el sistema de origen. El JOIN con la tabla de detalle repetía cada encabezado. Lo resolví agregando el detalle antes de unir y agregué una prueba que compara el total con la fuente." Adapta el caso a uno tuyo.',
+        evita: 'Decir que RIGHT JOIN "se usa mucho": casi siempre se reescribe como LEFT cambiando el orden de las tablas.' },
+      { id: 'b3', cat: 'SQL', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: 'Encuentra el empleado con el salario más alto de cada departamento (o el segundo más alto).',
+        respuesta: 'Es el patrón "top N por grupo". Se resuelve con una función de ventana: numero las filas dentro de cada departamento ordenadas por salario y me quedo con la posición 1 (o 2). La decisión clave es el empate: ROW_NUMBER devuelve exactamente una fila; RANK y DENSE_RANK devuelven todos los empatados. Pregunto qué quiere el negocio antes de elegir.',
+        porque: 'Es de las preguntas más reportadas en entrevistas de Data Engineer. Mide funciones de ventana, CTE y si haces preguntas sobre los casos borde (empates, departamentos con un solo empleado).',
+        ejemplo: P`WITH r AS (
+  SELECT d.nombre AS depto, e.nombre, e.salario,
+         DENSE_RANK() OVER (PARTITION BY e.depto_id ORDER BY e.salario DESC) AS puesto
+  FROM empleados e JOIN departamentos d ON d.id = e.depto_id
+)
+SELECT depto, nombre, salario FROM r WHERE puesto = 1;   -- = 2 para el segundo`,
+        contar: 'Mientras escribes, di en voz alta: "uso DENSE_RANK porque si dos personas empatan en el salario máximo, ambas son el máximo; si solo quieren una, cambio a ROW_NUMBER con un desempate por fecha de ingreso".',
+        evita: 'Usar ORDER BY salario DESC LIMIT 1: da uno solo en toda la empresa, no uno por departamento.' },
+      { id: 'b4', cat: 'SQL', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: '¿Cómo encuentras y eliminas registros duplicados en una tabla?',
+        respuesta: 'Primero defino qué es "duplicado": ¿la fila completa o la misma llave de negocio (por ejemplo, el mismo correo normalizado)? Para encontrarlos: GROUP BY la llave con HAVING COUNT(*) > 1. Para quedarme con uno: ROW_NUMBER() OVER (PARTITION BY llave ORDER BY criterio) y conservo rn = 1, donde el criterio decide cuál gana (el más reciente, el de menor id). En producción no borro a ciegas: creo la versión limpia en otra tabla, comparo conteos y luego reemplazo.',
+        porque: 'Mide criterio de calidad de datos: la parte difícil no es la sintaxis, es decidir qué registro es el bueno.',
+        ejemplo: P`WITH d AS (
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY LOWER(TRIM(email)) ORDER BY fecha_registro) AS rn
+  FROM clientes WHERE email IS NOT NULL
+)
+SELECT * FROM d WHERE rn = 1;     -- una fila por correo: la más antigua`,
+        contar: '"Los correos venían con mayúsculas y espacios: sin normalizar no aparecían como duplicados. Normalicé con LOWER(TRIM()), conservé el registro más antiguo y reporté 150 duplicados al equipo dueño del sistema."',
+        evita: 'Usar DISTINCT y decir que "ya no hay duplicados": DISTINCT no resuelve duplicados que difieren en una columna (fecha, mayúsculas).' },
+      { id: 'b5', cat: 'SQL', nivel: 'Senior', rol: 'DE',
+        pregunta: 'Encuentra los usuarios que iniciaron sesión 3 o más días seguidos (rachas / "gaps and islands").',
+        respuesta: 'El truco es restar a cada fecha su número de fila dentro del usuario: en una racha de días consecutivos, fecha − número de fila da siempre el mismo valor, que funciona como identificador del grupo (la "isla"). Luego agrupo por usuario y ese identificador, cuento días y filtro los que tienen 3 o más. Primero quito fechas repetidas del mismo usuario para que no rompan la secuencia.',
+        porque: 'Es una pregunta de nivel senior porque requiere ver un patrón, no solo aplicar una función. Aparece en análisis de retención, actividad y SLA.',
+        ejemplo: P`WITH d AS (SELECT DISTINCT usuario_id, fecha FROM logins),
+g AS (
+  SELECT usuario_id, fecha,
+         julianday(fecha) - ROW_NUMBER() OVER (PARTITION BY usuario_id ORDER BY fecha) AS isla
+  FROM d
+)
+SELECT usuario_id, MIN(fecha) AS desde, MAX(fecha) AS hasta, COUNT(*) AS dias
+FROM g GROUP BY usuario_id, isla HAVING COUNT(*) >= 3;`,
+        contar: 'Haz primero el ejemplo a mano con 5 fechas en la pizarra: 1, 2, 3, 5, 6 de noviembre → restas 1, 2, 3, 4, 5 → quedan 0, 0, 0, 1, 1. Dos islas. Así el entrevistador ve que entiendes el truco y no lo memorizaste.',
+        evita: 'Resolverlo con un bucle o un self-join por cada día: funciona con pocos datos pero es O(n²).' },
+      { id: 'b6', cat: 'SQL', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: '¿Cómo tratas los NULL? ¿Qué pasa con NULL en COUNT, AVG, comparaciones y NOT IN?',
+        respuesta: 'NULL significa "desconocido", no cero ni vacío. Comparar con = NULL nunca es verdadero: se usa IS NULL. COUNT(*) cuenta todas las filas, COUNT(columna) ignora los NULL, y AVG también los ignora (el promedio se calcula solo con los que tienen valor). El caso peligroso es NOT IN: si la subconsulta devuelve un solo NULL, el resultado completo queda vacío; por eso prefiero NOT EXISTS.',
+        porque: 'Los NULL generan errores silenciosos: el reporte no falla, simplemente da números equivocados. Muestra madurez saber dónde se esconden.',
+        ejemplo: P`-- Si algún pedido tiene cliente_id NULL, esto devuelve 0 filas:
+SELECT * FROM clientes WHERE id NOT IN (SELECT cliente_id FROM pedidos);
+
+-- Seguro:
+SELECT * FROM clientes c
+WHERE NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id);`,
+        contar: 'Menciona una decisión de negocio: "para el promedio de ingresos, decidí si los NULL se excluyen o se imputan con la mediana; lo dejé documentado porque cambia el resultado".',
+        evita: 'Rellenar todo con 0 por costumbre: un ingreso desconocido no es un ingreso de 0.' },
+      { id: 'b7', cat: 'SQL', nivel: 'Senior', rol: 'DE',
+        pregunta: 'Una consulta tarda 10 minutos. ¿Cómo la optimizas?',
+        respuesta: 'Sigo un método en lugar de adivinar: 1) mido y leo el plan de ejecución (EXPLAIN): ¿hay lecturas completas de tablas grandes?, ¿un JOIN multiplica filas?, ¿hay ordenamientos enormes? 2) Reviso filtros que impiden usar índices o particiones (funciones sobre la columna, como YEAR(fecha) = 2026). 3) Leo solo las columnas necesarias (nada de SELECT *). 4) Filtro y agrego antes de unir. 5) Según el motor: índices compuestos en bases transaccionales; particiones, clustering (Z-ORDER / Liquid Clustering) y broadcast joins en Spark o Databricks. 6) Vuelvo a medir.',
+        porque: 'No esperan una respuesta mágica; evalúan si tienes un proceso y si conoces cómo funciona el motor por dentro.',
+        ejemplo: P`-- No sargable: obliga a leer toda la tabla
+SELECT * FROM ventas WHERE strftime('%Y', fecha) = '2026';
+-- Sargable: puede usar índice o saltar particiones
+SELECT id, monto FROM ventas WHERE fecha >= '2026-01-01' AND fecha < '2027-01-01';`,
+        contar: '"Un dashboard tardaba 2 minutos. El plan mostraba que leía 3 años de datos por una función sobre la fecha. Cambié a un rango, creé una tabla gold agregada por día y bajó a 4 segundos." Usa cifras reales tuyas, aunque sean de un proyecto de portafolio.',
+        evita: 'Responder "agrego un índice" sin haber mirado el plan.' },
+      { id: 'b8', cat: 'SQL', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: '¿Para qué sirven las funciones de ventana? Da un ejemplo con LAG y un acumulado.',
+        respuesta: 'Calculan sobre un grupo de filas relacionadas sin juntarlas en una sola, a diferencia de GROUP BY. Así puedo tener el detalle y, en la misma fila, el total del grupo, el valor anterior (LAG), el siguiente (LEAD), un acumulado o un ranking. PARTITION BY define el grupo, ORDER BY el orden dentro del grupo y ROWS BETWEEN qué filas entran en el cálculo.',
+        porque: 'Separa a quien sabe SQL básico de quien puede hacer análisis reales (crecimiento mes a mes, acumulados, retención).',
+        ejemplo: P`SELECT mes, ventas,
+       LAG(ventas) OVER (ORDER BY mes) AS mes_anterior,
+       ROUND(100.0 * (ventas - LAG(ventas) OVER (ORDER BY mes)) / LAG(ventas) OVER (ORDER BY mes), 1) AS crec_pct,
+       SUM(ventas) OVER (ORDER BY mes) AS acumulado_anio
+FROM ventas_mensuales;`,
+        contar: 'Conecta con negocio: "así armé la tabla de crecimiento mensual que alimenta el reporte: el gerente veía de un vistazo qué mes cayó y cuánto llevábamos en el año".',
+        evita: 'Olvidar que LAG necesita un ORDER BY dentro de OVER.' },
+
+      /* ---------------- Python ---------------- */
+      { id: 'b9', cat: 'Python', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: '¿Cuándo usas pandas y cuándo PySpark (u otra herramienta)?',
+        respuesta: 'pandas trabaja en una sola máquina y en memoria: es ideal para datos que caben cómodamente (hasta unos pocos GB), análisis exploratorio y prototipos. PySpark reparte el trabajo en un clúster: lo uso cuando los datos no caben en una máquina, cuando el pipeline ya vive en Databricks o Fabric, o cuando necesito procesar de forma incremental y confiable a gran escala. En medio hay opciones como DuckDB o Polars, muy rápidas en una sola máquina. La lógica es la misma; cambia dónde corre.',
+        porque: 'Evalúa criterio para elegir herramientas por volumen, costo y equipo, no por moda.',
+        ejemplo: P`# pandas
+df.groupby("tienda_id")["monto"].sum()
+# PySpark (lo mismo, distribuido)
+df.groupBy("tienda_id").agg(F.sum("monto").alias("monto"))`,
+        contar: '"En mi proyecto de MLB los datos diarios son pequeños, pero lo construí en Databricks con PySpark porque el objetivo era un pipeline Medallion incremental como los de producción." Explica el porqué de tu elección.',
+        evita: 'Decir que Spark es "siempre mejor": para datos pequeños es más lento y más caro.' },
+      { id: 'b10', cat: 'Python', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: 'Tu script de pandas se queda sin memoria. ¿Qué haces?',
+        respuesta: 'Primero mido (df.memory_usage(deep=True)). Después, de lo más barato a lo más caro: leo solo las columnas necesarias (usecols), uso tipos eficientes (category para textos repetidos, enteros pequeños), filtro lo antes posible, proceso por partes (chunksize o generadores) y agrego cada parte. Si aun así no alcanza, muevo el trabajo pesado a SQL en la base de datos o cambio a una herramienta pensada para más volumen (DuckDB, Polars o Spark).',
+        porque: 'Es un problema real y frecuente. Muestra si conoces cómo pandas usa la memoria y si sabes escalar sin reescribir todo.',
+        ejemplo: P`totales = {}
+for chunk in pd.read_csv("ventas.csv", usecols=["tienda_id", "monto"], chunksize=500_000):
+    for tienda, monto in chunk.groupby("tienda_id")["monto"].sum().items():
+        totales[tienda] = totales.get(tienda, 0) + monto`,
+        contar: 'Da números: "convertir 4 columnas de texto a category bajó el DataFrame de 3.1 GB a 900 MB".',
+        evita: 'Proponer "una máquina más grande" como primera opción.' },
+      { id: 'b11', cat: 'Python', nivel: 'Senior', rol: 'DE',
+        pregunta: '¿Cómo pruebas un pipeline de datos escrito en Python?',
+        respuesta: 'En tres niveles. 1) Pruebas unitarias de cada transformación con DataFrames pequeños hechos a mano, incluyendo casos borde (vacío, nulos, duplicados), usando pytest. 2) Pruebas de datos en cada capa: esquema, unicidad, nulos, valores aceptados, relaciones y rangos; si fallan, el pipeline se detiene o manda filas a cuarentena. 3) Pruebas de integración en un ambiente de desarrollo con una muestra real, comparando conteos y totales contra la fuente. Para que sea fácil probar, escribo transformaciones como funciones puras que reciben y devuelven DataFrames.',
+        porque: 'La diferencia entre un script y un sistema confiable está en las pruebas. Es una señal fuerte de nivel senior.',
+        ejemplo: P`def limpiar(df):
+    return df.drop_duplicates("id").assign(email=lambda d: d["email"].str.strip().str.lower())
+
+def test_limpiar_quita_duplicados_y_normaliza():
+    entrada = pd.DataFrame({"id": [1, 1], "email": [" A@X.COM", " A@X.COM"]})
+    salida = limpiar(entrada)
+    assert len(salida) == 1
+    assert salida["email"].iloc[0] == "a@x.com"`,
+        contar: '"Una columna llegó renombrada desde el proveedor. La prueba de esquema detuvo la carga en bronze antes de que el reporte mostrara ceros."',
+        evita: 'Decir "lo pruebo corriéndolo y mirando el resultado".' },
+      { id: 'b12', cat: 'Python', nivel: 'Intermedio', rol: 'DE',
+        pregunta: 'Escribe una función que aplane un JSON anidado / que consuma una API paginada.',
+        respuesta: 'Para aplanar uso recursión: recorro las llaves; si el valor es un diccionario, llamo a la misma función con el prefijo; si no, guardo la llave compuesta. Para la API: pido página por página hasta que no haya más (por total de páginas, por un cursor o por respuesta vacía), con timeout, reintentos con espera creciente para errores temporales (429 y 5xx) y registro de cuántos registros traje. En pandas, json_normalize resuelve el aplanado con record_path y meta.',
+        porque: 'La ingesta desde APIs es trabajo diario de un Data Engineer. Evalúan recursión, manejo de errores y que no te olvides de la paginación.',
+        ejemplo: P`def aplanar(d, prefijo=""):
+    plano = {}
+    for k, v in d.items():
+        llave = f"{prefijo}_{k}" if prefijo else k
+        if isinstance(v, dict):
+            plano.update(aplanar(v, llave))
+        else:
+            plano[llave] = v
+    return plano
+
+aplanar({"id": 1, "cliente": {"id": 9, "pais": "RD"}})   # {'id': 1, 'cliente_id': 9, 'cliente_pais': 'RD'}`,
+        contar: 'Menciona los detalles de producción sin que te los pidan: timeout, reintentos, límites de la API y nunca guardar la clave en el código.',
+        evita: 'Pedir solo la primera página.' },
+
+      /* ---------------- Modelado ---------------- */
+      { id: 'b13', cat: 'Modelado', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: 'Explica el esquema estrella. ¿Qué es una tabla de hechos y una de dimensiones?',
+        respuesta: 'La tabla de hechos guarda lo que se mide (montos, cantidades) y las llaves de las dimensiones; las dimensiones describen el contexto (quién, qué, dónde, cuándo): cliente, producto, tienda, fecha. En la estrella, cada dimensión se une directamente con los hechos, lo que da consultas simples y rápidas; es el modelo que recomiendan Power BI y la mayoría de herramientas de BI. El copo de nieve normaliza las dimensiones en más tablas: ahorra espacio pero agrega JOINs.',
+        porque: 'Es la pregunta de modelado más frecuente para analistas y data engineers que alimentan BI.',
+        ejemplo: P`fact_ventas(fecha_key, producto_key, tienda_key, cliente_key, cantidad, monto)
+dim_producto(producto_key, nombre, categoria, marca)
+dim_tienda(tienda_key, nombre, ciudad, provincia)
+dim_fecha(fecha_key, fecha, mes, trimestre, anio, es_fin_de_semana)`,
+        contar: 'Usa tu proyecto: "en el dashboard de DIGESETT separé un hecho de infracciones de las dimensiones de fecha, provincia y tipo de infracción; las medidas DAX quedaron más simples y el modelo respondía más rápido".',
+        evita: 'Una sola tabla gigante "porque es más fácil": duplica datos y complica los filtros.' },
+      { id: 'b14', cat: 'Modelado', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: '¿Qué es la granularidad y por qué se define primero?',
+        respuesta: 'La granularidad es lo que representa una fila de la tabla de hechos: "una línea de venta", "un pedido", "el total diario por tienda y producto". Se define primero porque decide qué preguntas se pueden responder y qué se puede sumar sin errores. Si mezclas granularidades (líneas y totales del pedido en la misma tabla), los totales se duplican.',
+        porque: 'Evalúa si diseñas pensando en las preguntas del negocio y no solo en las tablas de origen.',
+        ejemplo: P`-- Granularidad: una fila por línea de venta
+SELECT venta_id, producto_id, tienda_id, fecha, cantidad, monto FROM fact_ventas;
+-- Con esa granularidad puedo responder "por producto" y "por tienda";
+-- con una granularidad diaria por tienda, ya no podría responder "por producto".`,
+        contar: 'Empieza siempre así en una pregunta de diseño: "La tabla de hechos tendrá una fila por…". Es la frase que más esperan los entrevistadores.',
+        evita: 'Empezar a nombrar columnas sin haber dicho la granularidad.' },
+      { id: 'b15', cat: 'Modelado', nivel: 'Senior', rol: 'DE',
+        pregunta: '¿Qué es una SCD (Slowly Changing Dimension)? ¿Cuándo usas tipo 1 y cuándo tipo 2?',
+        respuesta: 'Es la forma de manejar cambios en los atributos de una dimensión. Tipo 1 sobrescribe el valor: no guarda historia; sirve para correcciones (un error de ortografía). Tipo 2 cierra la fila vigente con una fecha de fin y agrega una nueva fila con el valor nuevo: guarda toda la historia; sirve cuando el análisis necesita saber cómo era algo en el pasado (el segmento del cliente cuando hizo la compra). Tipo 3 guarda solo el valor anterior en otra columna. En Databricks se implementa con MERGE o con APPLY CHANGES ... STORED AS SCD TYPE 2.',
+        porque: 'Muestra que entiendes que los datos cambian en el tiempo y que una mala decisión cambia los números históricos.',
+        ejemplo: P`-- SCD 2: salario vigente de cada empleado el 30 de junio de 2025
+SELECT empleado_id, salario FROM historial_salarios
+WHERE vigente_desde <= '2025-06-30'
+  AND (vigente_hasta IS NULL OR vigente_hasta >= '2025-06-30');`,
+        contar: '"Si el cliente pasó de Plata a Oro en marzo, con tipo 1 todas sus compras de enero aparecerían como Oro y el análisis por segmento quedaría mal. Por eso para el segmento uso tipo 2."',
+        evita: 'Hacer tipo 2 de todas las columnas: crece sin control. Solo lo que importa para el análisis histórico.' },
+      { id: 'b16', cat: 'Modelado', nivel: 'Senior', rol: 'DE',
+        pregunta: '¿Normalizar o desnormalizar? ¿OLTP vs OLAP?',
+        respuesta: 'Las bases transaccionales (OLTP: ventas en caja, sistemas de pedidos) se normalizan para escribir rápido y sin inconsistencias: cada dato vive en un solo lugar. Las analíticas (OLAP: data warehouse, lakehouse) se desnormalizan en modelos dimensionales para leer y agregar rápido millones de filas, aceptando repetir datos. El trabajo del data engineer es llevar los datos de un mundo al otro con un pipeline.',
+        porque: 'Evalúa si entiendes para qué sirve cada sistema y por qué no se reportan consultas pesadas directamente sobre el sistema de producción.',
+        ejemplo: P`OLTP:  pedidos, clientes, productos, direcciones  (3NF, muchas escrituras pequeñas)
+OLAP:  fact_pedidos + dim_cliente + dim_producto + dim_fecha  (estrella, lecturas grandes)`,
+        contar: 'Conecta con operaciones: "consultar el ERP en horario de producción para un reporte pesado ralentiza a los usuarios; por eso se extrae a un modelo analítico".',
+        evita: 'Decir que normalizar es "lo correcto" siempre.' },
+
+      /* ---------------- Pipelines y sistemas ---------------- */
+      { id: 'b17', cat: 'Pipelines y sistemas', nivel: 'Intermedio', rol: 'DE',
+        pregunta: '¿Cuál es la diferencia entre ETL y ELT? ¿Cuál usas hoy y por qué?',
+        respuesta: 'En ETL se transforma antes de cargar al destino, normalmente en un servidor intermedio. En ELT se carga el dato crudo primero y se transforma dentro del warehouse o lakehouse con SQL o Spark. Hoy predomina ELT porque el cómputo en la nube escala, porque conservar el dato crudo (bronze) permite reprocesar y auditar, y porque herramientas como dbt, Databricks y Fabric están hechas para transformar dentro de la plataforma. ETL sigue teniendo sentido cuando hay que filtrar datos sensibles antes de que lleguen al destino.',
+        porque: 'Es la pregunta conceptual más frecuente de Data Engineering. Buscan que des el porqué, no solo la definición.',
+        ejemplo: P`ELT en Databricks:
+1. Auto Loader copia el archivo crudo a bronze (sin transformar)
+2. SQL/PySpark limpia y tipa en silver
+3. Agregados y modelo estrella en gold para Power BI`,
+        contar: 'Cuenta tu propio flujo Medallion en 20 segundos, con nombres de tus tablas.',
+        evita: 'Decir que ETL "es viejo" sin matiz.' },
+      { id: 'b18', cat: 'Pipelines y sistemas', nivel: 'Senior', rol: 'DE',
+        pregunta: '¿Qué significa que un pipeline sea idempotente y cómo lo logras?',
+        respuesta: 'Que correrlo una vez o varias veces con la misma entrada deja el mismo resultado. Es clave porque los pipelines fallan y se reintentan, y porque los backfills reprocesan días pasados. Lo logro con: llaves de negocio, deduplicación del lote, MERGE/UPSERT en lugar de INSERT, reemplazo completo de particiones (borrar el día y volver a escribirlo) y watermarks que se guardan solo cuando la carga termina bien.',
+        porque: 'Es la pregunta que más separa a un perfil junior de uno senior en Data Engineering.',
+        ejemplo: P`MERGE INTO silver.pedidos t
+USING (SELECT * FROM stage QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY cargado_en DESC) = 1) s
+ON t.id = s.id
+WHEN MATCHED THEN UPDATE SET *
+WHEN NOT MATCHED THEN INSERT *;`,
+        contar: '"El job falló a la mitad y se reintentó solo. Como la carga era un MERGE por llave, no se duplicó nada; con un INSERT habríamos tenido el día dos veces."',
+        evita: 'Confundir idempotente con "rápido" o con "que no falla".' },
+      { id: 'b19', cat: 'Pipelines y sistemas', nivel: 'Senior', rol: 'DE',
+        pregunta: '¿Cómo diseñas una carga incremental? ¿Qué pasa con los datos que llegan tarde?',
+        respuesta: 'Guardo un watermark (la fecha o id máximo ya cargado) en una tabla de control y en cada corrida traigo lo que sea mayor. Para los datos tardíos (registros que llegan después con fecha vieja), releo una ventana de seguridad, por ejemplo los últimos 3 días, y aplico MERGE para que reprocesar no duplique. Si la fuente no tiene fecha de modificación, uso CDC del log de la base o comparo hashes de las filas. En streaming, uso watermarks de eventos para decidir cuánto esperar.',
+        porque: 'La carga incremental es el corazón de casi todos los pipelines reales. Los datos tardíos son el detalle que distingue a quien ya lo hizo en producción.',
+        ejemplo: P`SELECT * FROM origen
+WHERE actualizado_en > (SELECT ultima_marca FROM etl_control WHERE proceso = 'pedidos') - INTERVAL 3 DAYS;
+-- luego MERGE por id y, al final, actualizar ultima_marca con el máximo cargado`,
+        contar: 'Explica una decisión: "elegí 3 días de ventana porque el 99% de las correcciones del sistema llegaban en menos de 48 horas".',
+        evita: 'Usar la hora actual como watermark.' },
+      { id: 'b20', cat: 'Pipelines y sistemas', nivel: 'Senior', rol: 'DE',
+        pregunta: 'Diseña un pipeline para cargar las ventas diarias de 500 tiendas y alimentar un dashboard a las 7:00 a. m.',
+        respuesta: 'Primero pregunto requisitos: volumen, formato y hora de llegada de los archivos, si hay correcciones posteriores y qué tan frescos deben estar los datos. Propuesta: 1) Ingesta incremental de archivos a bronze (por ejemplo, Auto Loader) con auditoría de archivo y hora. 2) Silver: tipos, deduplicación por llave, reglas de calidad y cuarentena. 3) Gold: hechos de ventas y agregados diarios por tienda y producto en modelo estrella. 4) Orquestación en un DAG con reintentos, alertas y SLA a las 6:30. 5) Pruebas de frescura, volumen y reconciliación contra el total del sistema de caja. 6) Particiones por fecha y reprocesos idempotentes por día. 7) Costos: clúster que se apaga solo y ejecución programada.',
+        porque: 'Es la pregunta típica de diseño de sistemas. Evalúan que hagas preguntas, que cubras de punta a punta y que expliques los compromisos.',
+        ejemplo: P`Fuentes (CSV por tienda, 5:00 a. m.)
+  → bronze.ventas_raw (Auto Loader, _archivo, _cargado_en)
+  → silver.ventas (dedupe por venta_id, tipos, reglas → cuarentena)
+  → gold.fact_ventas + gold.ventas_dia_tienda
+  → Power BI (actualización 6:45) · Alerta si no termina a las 6:30`,
+        contar: 'Termina con lo que harías si crece: "si pasaran a cargar cada hora, cambiaría a micro-batch con el mismo diseño de capas".',
+        evita: 'Empezar a dibujar sin preguntar nada, o nombrar herramientas sin decir por qué.' },
+      { id: 'b21', cat: 'Pipelines y sistemas', nivel: 'Intermedio', rol: 'DE',
+        pregunta: 'Explica la arquitectura Medallion (bronze, silver, gold).',
+        respuesta: 'Organiza el lakehouse en tres capas. Bronze: los datos tal como llegaron, más columnas de auditoría; nunca se corrigen, para poder reprocesar. Silver: datos limpios, con tipos correctos, sin duplicados y con reglas de calidad. Gold: datos listos para el negocio, como agregados, KPIs y modelos estrella para BI. Cada capa la escribe un proceso idempotente y cada una tiene sus pruebas.',
+        porque: 'Es el estándar en Databricks y Microsoft Fabric. Esperan que lo expliques con un ejemplo real, no solo con la definición.',
+        ejemplo: P`bronze.tipo_cambio_raw   → archivo del Banco Central tal cual
+silver.tipo_cambio       → fechas válidas, compra <= venta, sin duplicados
+gold.kpi_tipo_cambio_mes → promedio mensual y variación para Power BI`,
+        contar: 'Usa tu proyecto RD Economic & Financial Intelligence: qué guardas en cada capa y cuántas filas rechaza silver y por qué.',
+        evita: 'Decir que gold "es una copia limpia de silver": gold está pensado para preguntas de negocio.' },
+      { id: 'b22', cat: 'Pipelines y sistemas', nivel: 'Senior', rol: 'DE',
+        pregunta: '¿Qué es el shuffle en Spark y cómo optimizas un join lento?',
+        respuesta: 'Spark reparte los datos en particiones entre varias máquinas. Algunas operaciones, como groupBy y join, necesitan juntar en la misma máquina las filas con la misma llave: ese movimiento de datos por la red es el shuffle, lo más caro de un job. Para optimizar un join: filtro y selecciono columnas antes de unir; si una tabla es pequeña, uso broadcast join para enviarla a todas las máquinas y evitar el shuffle; reviso si hay sesgo (una llave con muchísimas filas) y lo trato con AQE o salting; y mantengo archivos de buen tamaño con OPTIMIZE.',
+        porque: 'Es la pregunta de Spark más común para posiciones con Databricks.',
+        ejemplo: P`from pyspark.sql import functions as F
+ventas.join(F.broadcast(dim_tienda), "tienda_id")   # dim_tienda es pequeña`,
+        contar: 'Si no lo has vivido en producción, dilo con honestidad y explica cómo lo verías en la Spark UI (etapas, tamaño del shuffle, tareas que tardan mucho más que las demás).',
+        evita: 'Hacer collect() o toPandas() de una tabla grande.' },
+      { id: 'b23', cat: 'Pipelines y sistemas', nivel: 'Intermedio', rol: 'DE',
+        pregunta: '¿Qué ventajas tiene Delta Lake (o Parquet) frente a guardar CSV?',
+        respuesta: 'Parquet guarda los datos por columnas, comprimidos y con tipos: las consultas leen solo las columnas que necesitan y pueden saltar bloques. Delta Lake agrega sobre Parquet un registro de transacciones: escrituras ACID (no quedan cargas a medias), MERGE/UPDATE/DELETE, historial de versiones (time travel), validación del esquema y optimizaciones como OPTIMIZE y clustering. Un CSV no tiene tipos ni transacciones, y cada lectura recorre todo el archivo.',
+        porque: 'Evalúa si entiendes las bases del lakehouse y no solo los nombres.',
+        ejemplo: P`-- Delta: ver la tabla como estaba ayer
+SELECT * FROM silver.pedidos VERSION AS OF 12;
+DESCRIBE HISTORY silver.pedidos;`,
+        contar: '"Una carga corrió con un filtro mal puesto; con time travel restauré la versión anterior en minutos."',
+        evita: 'Decir que Delta es "un formato de archivo distinto": es Parquet más un registro de transacciones.' },
+
+      /* ---------------- Calidad y gobierno ---------------- */
+      { id: 'b24', cat: 'Calidad y gobierno', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: '¿Cómo garantizas la calidad de los datos?',
+        respuesta: 'Con pruebas automáticas en cada capa, no revisando a ojo: unicidad de llaves, no nulos en campos obligatorios, valores permitidos, relaciones (cada llave foránea existe), rangos y frescura. Las filas que fallan van a una tabla de cuarentena con su motivo; si superan un umbral, el pipeline se detiene y alerta. Además reconcilio conteos y totales contra la fuente, y documento qué significa cada campo para que todos midan lo mismo.',
+        porque: 'Un dato malo en un reporte destruye la confianza en todo el equipo de datos. Buscan un enfoque sistemático.',
+        ejemplo: P`SELECT 'unique_pedido_id' AS prueba, COUNT(*) - COUNT(DISTINCT id) AS fallas FROM pedidos
+UNION ALL
+SELECT 'not_null_fecha', COUNT(*) FROM pedidos WHERE fecha IS NULL
+UNION ALL
+SELECT 'relationships_cliente', COUNT(*) FROM pedidos p
+WHERE NOT EXISTS (SELECT 1 FROM clientes c WHERE c.id = p.cliente_id);`,
+        contar: 'Conecta con tu experiencia en control de calidad: "en planta aprendí que la calidad se controla en el proceso y no al final; en datos aplico lo mismo: pruebas en cada capa".',
+        evita: 'Decir "los datos vienen bien de la fuente".' },
+      { id: 'b25', cat: 'Calidad y gobierno', nivel: 'Senior', rol: 'DE',
+        pregunta: '¿Cómo manejas datos sensibles y permisos (gobierno de datos)?',
+        respuesta: 'Aplico el principio de mínimo privilegio: cada persona o servicio accede solo a lo que necesita, con permisos por grupo y no por persona. Clasifico las columnas sensibles (cédulas, salarios, datos de salud) y las enmascaro o restrinjo con máscaras de columna o filtros de fila. Las credenciales van en un gestor de secretos, nunca en el código. Mantengo linaje y auditoría para saber quién leyó qué y de dónde viene cada dato. En Databricks esto se centraliza con Unity Catalog.',
+        porque: 'Las empresas reguladas (bancos, salud) lo preguntan siempre; un error aquí tiene consecuencias legales.',
+        ejemplo: P`-- Unity Catalog: solo RR. HH. ve el salario
+CREATE FUNCTION ocultar_salario(s DECIMAL) RETURN CASE WHEN is_account_group_member('rrhh') THEN s ELSE NULL END;
+ALTER TABLE silver.empleados ALTER COLUMN salario SET MASK ocultar_salario;`,
+        contar: 'Explica el porqué de negocio: "los analistas de ventas no necesitan ver salarios; con la máscara compartimos la misma tabla sin exponer el dato".',
+        evita: 'Copiar tablas sensibles a otra carpeta "para trabajar más cómodo".' },
+
+      /* ---------------- Análisis y negocio ---------------- */
+      { id: 'b26', cat: 'Análisis y negocio', nivel: 'Intermedio', rol: 'DA',
+        pregunta: 'Las ventas cayeron 20% esta semana. ¿Cómo lo investigas?',
+        respuesta: 'Con hipótesis ordenadas, no al azar. 1) Confirmo que el dato es real: ¿el pipeline cargó todo?, ¿hay un día faltante o un cambio de definición? 2) Comparo contra la misma semana del año pasado y la tendencia (estacionalidad, feriados). 3) Descompongo: ¿cayó la cantidad de transacciones o el ticket promedio? 4) Segmento por tienda, región, canal, categoría y método de pago para ubicar dónde está la caída. 5) Busco causas externas o internas: precios, inventario agotado, una promoción que terminó, la competencia. 6) Comunico la causa más probable, el nivel de confianza y la acción recomendada.',
+        porque: 'Es la pregunta de caso de negocio más común para analistas. Evalúa estructura de pensamiento y comunicación.',
+        ejemplo: P`ventas = transacciones × ticket promedio
+Semana actual: 8,000 × 1,250 = 10.0 M   Semana anterior: 10,000 × 1,250 = 12.5 M
+→ La caída viene de menos transacciones, no del ticket. Siguiente paso: ¿en qué tiendas?`,
+        contar: 'Termina con una recomendación concreta, no solo con el diagnóstico.',
+        evita: 'Ir directo a "fue la competencia" sin revisar primero si el dato está completo.' },
+      { id: 'b27', cat: 'Análisis y negocio', nivel: 'Intermedio', rol: 'DA',
+        pregunta: '¿Cómo defines y mides un KPI? Ejemplo: retención de clientes.',
+        respuesta: 'Un buen KPI tiene una definición exacta (numerador, denominador, periodo y exclusiones), un responsable, una fuente única y una meta. Para retención: de los clientes que compraron por primera vez en un mes (cohorte), qué porcentaje vuelve a comprar en los meses siguientes. Se presenta como tabla de cohortes para ver si los clientes nuevos se quedan más o menos que antes.',
+        porque: 'Evalúa si piensas en el negocio y si evitas ambigüedades que generan reportes contradictorios.',
+        ejemplo: P`retención mes 1 = clientes de la cohorte de enero que compraron en febrero
+                  ÷ clientes cuya primera compra fue en enero`,
+        contar: '"Dos áreas reportaban cifras distintas de clientes activos porque una contaba registros y la otra compradores. Propuse una definición única y la documenté en el modelo."',
+        evita: 'Dar el nombre del KPI sin su fórmula exacta.' },
+      { id: 'b28', cat: 'Análisis y negocio', nivel: 'Intermedio', rol: 'DA',
+        pregunta: '¿Cuál es la diferencia entre una medida y una columna calculada en Power BI? ¿Qué hace CALCULATE?',
+        respuesta: 'Una columna calculada se calcula fila por fila al actualizar el modelo y se guarda (ocupa memoria); sirve para clasificar o filtrar. Una medida se calcula al momento según los filtros de la visualización (el contexto de filtro) y no se guarda; es lo correcto para totales, porcentajes y KPIs. CALCULATE evalúa una expresión cambiando ese contexto: por ejemplo, ventas solo de una categoría o del año anterior.',
+        porque: 'Es la pregunta de Power BI más frecuente para analistas. Mide si entiendes el contexto de filtro, la base de DAX.',
+        ejemplo: P`Ventas = SUM(fact_ventas[monto])
+Ventas Bebidas = CALCULATE([Ventas], dim_producto[categoria] = "Bebidas")
+Ventas Año Anterior = CALCULATE([Ventas], SAMEPERIODLASTYEAR(dim_fecha[fecha]))`,
+        contar: 'Menciona tu proyecto de Power BI y una medida que te costó resolver y cómo la validaste contra un total conocido.',
+        evita: 'Crear columnas calculadas para porcentajes: no responden a los filtros como se espera.' },
+
+      /* ---------------- Comportamiento ---------------- */
+      { id: 'b29', cat: 'Comportamiento', nivel: 'Intermedio', rol: 'DE y DA',
+        pregunta: 'Háblame de un proyecto de datos del que estés orgulloso.',
+        respuesta: 'Usa la estructura STAR: Situación (el problema y por qué importaba), Tarea (tu responsabilidad), Acción (lo que hiciste tú, con decisiones técnicas y su porqué) y Resultado (con números). Elige un proyecto donde tomaste decisiones, no uno donde solo seguiste un tutorial. Ten preparada la versión de 1 minuto y la de 5 minutos.',
+        porque: 'Es casi seguro que la pregunten. Evalúan si entiendes el impacto de tu trabajo y si sabes explicarlo a alguien que no es técnico.',
+        ejemplo: P`S: Los datos del tipo de cambio venían en archivos con formatos distintos y errores.
+T: Construir un pipeline confiable y un reporte para seguir los indicadores.
+A: Medallion en Databricks, validaciones en silver, cuarentena, pruebas de conciliación.
+R: Conciliación exacta con la fuente oficial y el reporte se actualiza solo.`,
+        contar: 'Adapta el ejemplo a tu proyecto real con tus cifras reales. Nunca inventes métricas: te van a preguntar cómo las mediste.',
+        evita: 'Hablar en plural todo el tiempo ("hicimos"): el entrevistador quiere saber qué hiciste tú.' },
+      { id: 'b30', cat: 'Comportamiento', nivel: 'Senior', rol: 'DE y DA',
+        pregunta: 'Cuéntame de una vez que un dato o un pipeline falló en producción, o que no estuviste de acuerdo con un requerimiento.',
+        respuesta: 'Quieren ver cómo actúas bajo presión y con responsabilidad. Estructura: qué pasó, cómo lo detectaste, qué hiciste primero para contener el impacto (avisar a los usuarios, pausar el reporte), cómo encontraste la causa raíz, cómo lo corregiste y qué cambiaste para que no vuelva a pasar (una prueba, una alerta, un proceso). Si fue un desacuerdo, muestra que lo resolviste con datos y escuchando, no imponiendo.',
+        porque: 'Evalúa madurez: todos los sistemas fallan; lo que diferencia a un senior es cómo responde y qué aprende.',
+        ejemplo: P`Qué pasó: un reporte mostró ventas en cero un lunes.
+Contención: avisé al gerente en 15 minutos y marqué el reporte como "en revisión".
+Causa raíz: el proveedor cambió el nombre de una columna.
+Corrección: reprocesé el día (carga idempotente).
+Prevención: prueba de esquema en bronze + alerta automática.`,
+        contar: 'Puedes usar experiencias de operaciones o de calidad: un análisis de causa raíz en planta demuestra la misma habilidad.',
+        evita: 'Culpar a otros o decir que "nunca has tenido un error".' }
+    ]
+  };
+
+  /* ---------- Vista: filtros y tarjetas (la usa la lección "preguntas30") ---------- */
+  root.LABBANCO.render = function (c) {
+    const B = root.LABBANCO, doc = root.document;
+    const mk = (tag, cls, txt) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const f = { rol: 'Todos', nivel: 'Todos', cat: 'Todas', txt: '' };
+    const wrap = mk('div', 'banco');
+    const bar = mk('div', 'bk-bar');
+    const grupo = (nombre, clave, ops) => {
+      const g = mk('div', 'bk-grp'); g.appendChild(mk('span', 'bk-lbl', nombre));
+      ops.forEach(o => { const b = mk('button', 'bk-chip', o); b.type = 'button'; b.setAttribute('aria-pressed', String(o === f[clave]));
+        b.addEventListener('click', () => { f[clave] = o; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); dibujar(); });
+        g.appendChild(b); });
+      bar.appendChild(g);
+    };
+    grupo('Rol', 'rol', ['Todos', 'Data Engineer', 'Data Analyst']);
+    grupo('Nivel', 'nivel', ['Todos', 'Intermedio', 'Senior']);
+    grupo('Tema', 'cat', ['Todas'].concat(B.categorias));
+    const fila = mk('div', 'bk-row');
+    const inp = mk('input', 'bk-buscar'); inp.type = 'search'; inp.placeholder = 'Buscar: JOIN, SCD, idempotencia, KPI…';
+    inp.addEventListener('input', () => { f.txt = inp.value.trim().toLowerCase(); dibujar(); });
+    const info = mk('span', 'bk-info');
+    const abrir = mk('button', 'bk-chip', 'Abrir todas'); abrir.type = 'button';
+    abrir.addEventListener('click', () => { const ds = lista.querySelectorAll('details'); const abiertas = [...ds].every(d => d.open); ds.forEach(d => { d.open = !abiertas; }); abrir.textContent = abiertas ? 'Abrir todas' : 'Cerrar todas'; });
+    fila.appendChild(inp); fila.appendChild(info); fila.appendChild(abrir); bar.appendChild(fila);
+    wrap.appendChild(bar);
+    const lista = mk('div', 'bk-list'); wrap.appendChild(lista);
+    const pasa = q => {
+      if (f.rol === 'Data Engineer' && q.rol === 'DA') return false;
+      if (f.rol === 'Data Analyst' && q.rol === 'DE') return false;
+      if (f.nivel !== 'Todos' && q.nivel !== f.nivel) return false;
+      if (f.cat !== 'Todas' && q.cat !== f.cat) return false;
+      if (f.txt) return [q.pregunta, q.respuesta, q.porque, q.ejemplo, q.contar, q.evita].join(' ').toLowerCase().includes(f.txt);
+      return true;
+    };
+    const seccion = (d, titulo, texto, cls) => { const s = mk('div', 'bk-sec ' + (cls || '')); s.appendChild(mk('div', 'bk-h', titulo)); s.appendChild(mk(cls === 'code' ? 'pre' : 'p', '', texto)); d.appendChild(s); };
+    function dibujar() {
+      while (lista.firstChild) lista.removeChild(lista.firstChild);
+      const qs = B.preguntas.filter(pasa);
+      info.textContent = qs.length + ' de ' + B.preguntas.length + ' preguntas';
+      if (!qs.length) { lista.appendChild(mk('p', 'bk-vacio', 'No hay preguntas con esos filtros.')); return; }
+      qs.forEach(q => {
+        const n = B.preguntas.indexOf(q) + 1, d = mk('details', 'bk-card'), s = mk('summary');
+        s.appendChild(mk('span', 'bk-n', String(n)));
+        s.appendChild(mk('span', 'bk-q', q.pregunta));
+        const tags = mk('span', 'bk-tags');
+        tags.appendChild(mk('span', 'bk-tag', q.cat));
+        tags.appendChild(mk('span', 'bk-tag ' + (q.nivel === 'Senior' ? 'sr' : 'int'), q.nivel));
+        tags.appendChild(mk('span', 'bk-tag rol', q.rol === 'DE y DA' ? 'DE · DA' : q.rol));
+        s.appendChild(tags); d.appendChild(s);
+        const body = mk('div', 'bk-body');
+        seccion(body, '✅ Respuesta', q.respuesta, 'resp');
+        seccion(body, '🎯 Por qué la preguntan', q.porque);
+        seccion(body, '🧪 Ejemplo', q.ejemplo, 'code');
+        seccion(body, '🗣️ Cómo contarlo', q.contar);
+        seccion(body, '⚠️ Error a evitar', q.evita, 'evita');
+        d.appendChild(body); lista.appendChild(d);
+      });
+    }
+    dibujar();
+    c.appendChild(wrap);
+  };
+
+  /* ---------- Lección en la ruta: bloque "Entrevista técnica" ---------- */
+  const LAB = root.LAB;
+  if (LAB && LAB.lessons && LAB.path) {
+    LAB.lessons.preguntas30 = {
+      titulo: 'Las 30 preguntas más frecuentes (intermedio y senior)',
+      facil: [
+        'Estas son las preguntas que más se repiten en entrevistas de <b>Data Engineer</b> y <b>Data Analyst</b>. Las elegimos revisando guías de entrevista publicadas en 2026: SQL aparece en casi todas las entrevistas, seguido de Python, diseño de pipelines, modelado de datos, casos de negocio y preguntas de comportamiento.',
+        'Cada tarjeta trae cinco partes: la <b>respuesta</b> bien explicada, <b>por qué la preguntan</b> (lo que evalúa el entrevistador), un <b>ejemplo</b> con código o un caso, <b>cómo contarlo</b> como una historia breve y el <b>error que debes evitar</b>.',
+        'Úsalas así: lee la pregunta, responde en voz alta sin abrir la tarjeta y después compara. Las historias de "Cómo contarlo" son modelos: cámbialas por casos y cifras reales tuyos.'
+      ],
+      banco: true,
+      tip: 'Estructura que funciona para casi cualquier pregunta: definición en una frase, por qué importa, un ejemplo concreto (mejor si es tuyo) y el compromiso o el error típico.'
+    };
+    const ent = LAB.path.find(p => p.t === 'Entrevista técnica');
+    if (ent && ent.items.indexOf('preguntas30') < 0) ent.items.push('preguntas30');
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
