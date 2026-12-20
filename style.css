@@ -501,3 +501,9 @@ button.shots:hover{border-color:rgba(237,234,227,.4)}
 .cal-btn[hidden]{display:none}
 .cal-btn .bi-cal{width:17px;height:17px;color:var(--sea)}
 .btn:hover .bi-cal{color:var(--ink)}
+.hero-cta .cal-btn .bi-cal{color:var(--sea)}
+.txt .bi-mail,.foot-l .bi-mail{color:var(--mango)}
+.hero-links{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px 18px}
+@media (min-width:761px){.hero-cta .btn{padding:0 20px}.hero-cta{gap:12px}}
+@media (max-width:760px){.hero-links{justify-content:flex-start}}
+@media (min-width:1025px){.hero-bottom{grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr)}}
