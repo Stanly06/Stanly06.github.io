@@ -24,6 +24,17 @@ Plataforma para aprender Python para **Data Analysis y Data Engineering**, desde
 6. **Data Engineering senior, proyecto real:** pipeline Medallion, SCD tipo 2, orquestación y backfill, observabilidad.
 7. **Entrevista técnica:** método de live coding, problemas clásicos y preguntas de teoría.
 
+## Cómo se mide el aprendizaje
+
+- **Objetivos por lección:** "Al terminar podrás…", tiempo estimado de lectura, ejemplos y retos de esa lección.
+- **Comprueba que entendiste:** 2 preguntas de opción múltiple al final de cada una de las 47 lecciones, con la explicación de cada respuesta.
+- **Estado de cada lección:** Nuevo, En curso o Dominado (leída + comprobación aprobada + todos sus retos resueltos).
+- **Puntos:** leer = 1, aprobar la comprobación = 1, cada reto resuelto = 1. El porcentaje sale por lección, por bloque y total.
+- **Métricas:** intentos por reto, % resuelto al primer intento, pistas y soluciones vistas, tiempo típico por reto, días de práctica, racha y actividad de los últimos 28 días.
+- **Exportar e importar** el progreso de los dos laboratorios en un archivo, para usarlo en otra computadora o en el celular. Importar suma, nunca borra.
+
+El progreso se guarda en el navegador (localStorage) con las mismas claves de siempre: las mejoras solo agregan campos nuevos, así que nadie pierde lo que ya había hecho.
+
 ## Estructura del código
 
 ```

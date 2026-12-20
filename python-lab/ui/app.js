@@ -11,6 +11,8 @@
   var STORE = 'sf-pylab-v1', TOUR_KEY = 'sf-pylab-tour';
   var st = { solved: {}, drafts: {}, read: {}, db: 'super', view: 'learn', lesson: 'intro', block: 'all', topic: 'all', level: 'all', q: null };
   try { Object.assign(st, JSON.parse(localStorage.getItem(STORE) || '{}') || {}); } catch (e) {}
+  window.LABPROG.preparar(st);          // agrega quiz y métricas sin tocar el progreso anterior
+  var PG = window.LABPROG, COMP = LAB.comprobacion || {};
   function save() { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {} }
   var listo = false, ocupado = false, shown = {}, timer = null, tLeft = 0;
 
@@ -34,11 +36,9 @@
   function lessonName(id) { return TOP[id] ? TOP[id][1] : LAB.lessons[id].titulo.replace(/:.*/, ''); }
 
   /* ---------- progreso: lección leída = 1 punto, cada reto resuelto = 1 punto ---------- */
-  function puntos(items) {
-    var hechos = 0, total = 0;
-    items.forEach(function (id) { var qs = byTopic(id); total += 1 + qs.length; hechos += (st.read[id] ? 1 : 0) + doneCount(qs); });
-    return { hechos: hechos, total: total, pct: total ? Math.round(hechos * 100 / total) : 0 };
-  }
+  function conQuiz(id) { return !!(COMP[id] && COMP[id].q && COMP[id].q.length); }
+  function puntos(items) { return PG.puntos(st, items, byTopic, conQuiz); }
+
   function stats() {
     $('sRetos').textContent = ALL.length; $('sTopics').textContent = LESSONS.length;
     $('sDone').textContent = doneCount(ALL); $('sPct').textContent = puntos(LESSONS).pct + '%';
@@ -125,8 +125,8 @@
     LAB.path.forEach(function (blk) {
       var h = el('li', 'blk'); h.appendChild(document.createTextNode(blk.t)); h.appendChild(el('span', 'blkpct', puntos(blk.items).pct + '%')); h.appendChild(el('i')); ol.appendChild(h);
       blk.items.forEach(function (id) {
-        var qs = byTopic(id), d = doneCount(qs), comp = st.read[id] && d === qs.length;
-        var li = el('li'), b = el('button', (st.read[id] ? 'read ' : '') + (comp ? 'all' : '')); b.type = 'button';
+        var qs = byTopic(id), d = doneCount(qs), est = PG.estado(st, id, qs), comp = est === 'dominado';
+        var li = el('li'), b = el('button', comp ? 'read all' : est === 'curso' ? 'read curso' : ''); b.type = 'button'; b.title = { nuevo: 'Nuevo', curso: 'En curso', dominado: 'Dominado' }[est];
         if (st.view === 'learn' && st.lesson === id) b.setAttribute('aria-current', 'true');
         b.appendChild(el('span', 'n', comp ? '✓' : String(LESSONS.indexOf(id) + 1)));
         b.appendChild(el('span', 'tt', lessonName(id)));
@@ -138,7 +138,7 @@
     stats();
   }
   function openLesson(id, noScroll) {
-    st.lesson = id; if (LAB.lessons[id]) st.read[id] = true; st.view = 'learn'; save(); track('py_lab_lesson', { leccion: id });
+    st.lesson = id; if (LAB.lessons[id]) st.read[id] = true; st.view = 'learn'; PG.actividad(st); save(); track('py_lab_lesson', { leccion: id });
     applyView(); renderDbs(); if (!noScroll) $('lessonCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function renderLesson() {
@@ -148,6 +148,7 @@
     var id = st.lesson, Ls = LAB.lessons[id], blk = BLOCK_OF[id], i = LESSONS.indexOf(id);
     c.appendChild(el('span', 'kick', blk.t + ' · Lección ' + (i + 1) + ' de ' + LESSONS.length));
     c.appendChild(el('h3', '', Ls.titulo));
+    PG.objetivos(c, COMP[id], Ls, byTopic(id).length);
     var easy = el('div', 'easy'); (Ls.facil || []).forEach(function (t) { var p = el('p'); p.innerHTML = t; easy.appendChild(p); }); glossify(easy); c.appendChild(easy);
     if (Ls.sintaxis) {
       c.appendChild(el('h4', '', 'La sintaxis'));
@@ -177,6 +178,7 @@
     }
     if (Ls.errores) { c.appendChild(el('h4', '', 'Errores comunes')); var er = el('div', 'errs'); Ls.errores.forEach(function (x) { var r = el('div', 'err'); r.appendChild(el('div', '', x[0])); r.appendChild(el('div', '', x[1])); er.appendChild(r); }); c.appendChild(er); }
     if (Ls.tip) { var tp = el('div', 'tipb'); tp.innerHTML = '<b>En el trabajo y en la entrevista:</b> ' + Ls.tip; c.appendChild(tp); }
+    PG.quiz(c, id, COMP[id], st, function () { save(); renderPath(); });
     var qs = byTopic(id), f = el('div', 'lfoot');
     if (i > 0) f.appendChild(btn('ghost', '← ' + lessonName(LESSONS[i - 1]), function () { openLesson(LESSONS[i - 1]); }));
     if (qs.length) f.appendChild(btn('ver', 'Practicar este tema (' + doneCount(qs) + '/' + qs.length + ' retos) →', function () { practiceTopic(id); }));
@@ -207,29 +209,8 @@
   function barra(pct) { var b = el('span', 'pg-bar'), i = el('i'); i.style.width = pct + '%'; b.appendChild(i); return b; }
   function renderProgress() {
     var c = $('lessonCard'); clear(c);
-    var tot = puntos(LESSONS), leidas = LESSONS.filter(function (i) { return st.read[i]; }).length;
-    c.appendChild(el('span', 'kick', 'Tu avance'));
-    c.appendChild(el('h3', '', 'Mi progreso'));
-    var top = el('div', 'pg-top'), ring = el('div', 'ring'); ring.style.setProperty('--p', tot.pct); ring.appendChild(el('b', '', tot.pct + '%')); top.appendChild(ring);
-    var k = el('div', 'pg-kpis');
-    [[leidas + '/' + LESSONS.length, 'lecciones leídas'], [doneCount(ALL) + '/' + ALL.length, 'retos resueltos'], [LAB.path.filter(function (p) { return puntos(p.items).pct === 100; }).length + '/' + LAB.path.length, 'bloques al 100%']].forEach(function (x) { var d = el('div'); d.appendChild(el('b', '', x[0])); d.appendChild(el('span', '', x[1])); k.appendChild(d); });
-    top.appendChild(k); c.appendChild(top);
-    c.appendChild(el('p', 'note', 'Cada lección cuenta 1 punto al leerla y cada reto resuelto cuenta 1 punto. El porcentaje de un bloque es la suma de sus lecciones y retos. Toca un bloque para ver el detalle.'));
-    LAB.path.forEach(function (blk) {
-      var p = puntos(blk.items), d = el('details', 'pg-blk'); if (p.pct > 0 && p.pct < 100) d.open = true;
-      var s = el('summary'); s.appendChild(el('span', '', blk.t)); s.appendChild(barra(p.pct)); s.appendChild(el('span', 'pg-pct', p.pct + '%')); d.appendChild(s);
-      blk.items.forEach(function (id) {
-        var qs = byTopic(id), pp = puntos([id]), r = el('div', 'pg-row');
-        r.appendChild(el('span', '', st.read[id] ? '✓' : '·'));
-        var nb = el('button', '', lessonName(id)); nb.type = 'button'; nb.addEventListener('click', function () { openLesson(id); }); r.appendChild(nb);
-        r.appendChild(el('small', '', qs.length ? doneCount(qs) + '/' + qs.length + ' retos' : 'teoría'));
-        r.appendChild(barra(pp.pct)); r.appendChild(el('span', 'pg-pct', pp.pct + '%'));
-        d.appendChild(r);
-      });
-      c.appendChild(d);
-    });
-    var sig = LESSONS.filter(function (i) { return puntos([i]).pct < 100; })[0];
-    if (sig) { var f = el('div', 'lfoot'); f.appendChild(btn('ver', 'Seguir donde quedé: ' + lessonName(sig) + ' →', function () { if (st.read[sig] && byTopic(sig).length) practiceTopic(sig); else openLesson(sig); })); c.appendChild(f); }
+    PG.tablero(c, { st: st, cual: 'python', lecciones: LESSONS, ruta: LAB.path, retosDe: byTopic, conQuiz: conQuiz, nombre: lessonName,
+      totalRetos: ALL.length, resueltos: function () { return doneCount(ALL); }, abrir: function (id) { openLesson(id); }, practicar: function (id) { practiceTopic(id); } });
   }
 
   /* ---------- práctica ---------- */
@@ -280,7 +261,7 @@
   }
   function curQ() { for (var i = 0; i < ALL.length; i++) if (ALL[i].id === st.q) return ALL[i]; return list()[0] || ALL[0]; }
   function selectQ(id, silent) {
-    if (!silent) keepDraft(); st.q = id; save(); hideFb(); shown = {}; stopTimer();
+    if (!silent) keepDraft(); st.q = id; PG.abrirReto(st, id); save(); hideFb(); shown = {}; stopTimer();
     var q = curQ(); if (q.db !== st.db) { st.db = q.db; save(); renderDbs(); renderSchema(); }
     if (st.view === 'retos') setEditor(st.drafts[id] || q.inicial || ''); renderCard(); if (!silent) renderList();
   }
@@ -311,8 +292,8 @@
     c.appendChild(el('p', 'enun', q.enunciado));
     c.appendChild(el('p', 'note', q.pruebas ? 'Escribe la función: al verificar, se llama con varios casos de prueba.' : 'Guarda tu respuesta en una variable llamada resultado.'));
     var h = el('div', 'helps'), lock = !!timer;
-    var bh = btn('', '💡 Pista', function () { shown.hint = !shown.hint; renderCard(); track('py_lab_hint', { reto: q.id }); }); bh.disabled = lock;
-    var bs = btn('', 'Ver solución', function () { shown.sol = !shown.sol; renderCard(); track('py_lab_solution', { reto: q.id }); }); bs.disabled = lock;
+    var bh = btn('', '💡 Pista', function () { shown.hint = !shown.hint; if (shown.hint) { PG.pista(st, q.id); save(); } renderCard(); track('py_lab_hint', { reto: q.id }); }); bh.disabled = lock;
+    var bs = btn('', 'Ver solución', function () { shown.sol = !shown.sol; if (shown.sol) { PG.solucion(st, q.id); save(); } renderCard(); track('py_lab_solution', { reto: q.id }); }); bs.disabled = lock;
     var bt = btn(timer ? 'on' : '', timer ? '⏹ Detener' : '⏱ Modo entrevista', function () { if (timer) { stopTimer(); renderCard(); } else { shown = {}; startTimer(); } });
     h.appendChild(bh); h.appendChild(bs); h.appendChild(bt);
     if (LAB.lessons[q.topic]) h.appendChild(btn('ghost', '📖 Ver la lección', function () { openLesson(q.topic); }));
@@ -377,6 +358,7 @@
     var spent = timer ? (q.nivel === 'Avanzado' ? 900 : q.nivel === 'Intermedio' ? 600 : 300) - tLeft : null;
     PY.verificar(q.db, code, q).then(function (r) {
       track('py_lab_verify', { reto: q.id, correcto: r.ok ? 1 : 0 });
+      PG.intento(st, q.id, r.ok); save();
       if (r.ok) {
         var first = !st.solved[q.id]; st.solved[q.id] = true; stopTimer(); save(); renderDbs(); renderPath(); renderFilters(); renderList(); renderCard();
         fb(true, (first ? '¡Reto resuelto! 🎉' : 'Correcto otra vez') + (spent !== null ? ' en ' + fmtT(spent) : ''), r.msg);
