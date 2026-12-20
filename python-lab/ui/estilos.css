@@ -397,3 +397,4 @@ th:last-child,td:last-child{border-right:0}
 .bk-sec.evita{border-left:3px solid var(--mango);padding-left:10px}
 .bk-vacio{color:var(--muted)}
 .bk-body{grid-template-columns:minmax(0,1fr)}.bk-body>*{min-width:0}.bk-sec p{overflow-wrap:anywhere}
+.bk-check{margin:0 0 14px;padding:12px 14px 12px 34px;border:1px solid var(--line);border-radius:12px;background:var(--ink-2);display:grid;gap:7px;line-height:1.5}.bk-check b{color:var(--sea)}

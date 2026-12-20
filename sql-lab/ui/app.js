@@ -168,7 +168,7 @@
     if (Ls.pasos) { c.appendChild(el('h4', '', 'El método, paso a paso')); var s = el('div', 'steps'); Ls.pasos.forEach(function (p) { var d = el('div'); d.appendChild(el('b', '', p[0])); d.appendChild(document.createTextNode(p[1])); s.appendChild(d); }); c.appendChild(s); }
     if (Ls.patrones) { c.appendChild(el('h4', '', 'Patrones que debes reconocer')); var g2 = el('div', 'parts'); Ls.patrones.forEach(function (p) { g2.appendChild(el('div', '', p[0])); g2.appendChild(el('div', '', p[1])); }); c.appendChild(g2); }
     if (Ls.qa) { c.appendChild(el('h4', '', 'Preguntas y respuestas')); var qa = el('div', 'qa'); Ls.qa.forEach(function (x) { var d = el('details'); d.appendChild(el('summary', '', x[0])); d.appendChild(el('p', '', x[1])); qa.appendChild(d); }); c.appendChild(qa); }
-    if (Ls.banco && window.LABBANCO) window.LABBANCO.render(c);
+    if (Ls.banco && window.LABBANCO) window.LABBANCO.render(c, Ls.banco);
     if (Ls.ejemplos) {
       c.appendChild(el('h4', '', 'Pruébalo'));
       var exs = el('div', 'exs');

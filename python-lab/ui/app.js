@@ -158,7 +158,7 @@
     }
     if (Ls.partes) { c.appendChild(el('h4', '', 'Qué significa cada parte')); var g = el('div', 'parts'); Ls.partes.forEach(function (p) { g.appendChild(el('div', '', p[0])); g.appendChild(el('div', '', p[1])); }); c.appendChild(g); }
     if (Ls.qa) { c.appendChild(el('h4', '', 'Preguntas y respuestas')); var qa = el('div', 'qa'); Ls.qa.forEach(function (x) { var d = el('details'); d.appendChild(el('summary', '', x[0])); d.appendChild(el('p', '', x[1])); qa.appendChild(d); }); c.appendChild(qa); }
-    if (Ls.banco && window.LABBANCO) window.LABBANCO.render(c);
+    if (Ls.banco && window.LABBANCO) window.LABBANCO.render(c, Ls.banco);
     if (Ls.ejemplos && Ls.ejemplos.length) {
       c.appendChild(el('h4', '', 'Pruébalo'));
       var exs = el('div', 'exs');

@@ -357,12 +357,198 @@ Prevención: prueba de esquema en bronze + alerta automática.`,
     ]
   };
 
+  /* ============================================================
+     Diseño de sistemas: lo que se hace ANTES de construir.
+     Preguntas de entrevista sobre levantar requisitos con el
+     negocio y convertirlos en decisiones técnicas.
+     ============================================================ */
+  root.LABBANCO.sistemas = [
+    { id: 's1', cat: 'Requisitos y negocio', nivel: 'Intermedio', rol: 'DE y DA',
+      pregunta: 'Antes de construir un pipeline o un dashboard, ¿qué le preguntas al negocio?',
+      respuesta: 'Empiezo por el problema y no por la herramienta. Mis preguntas van en este orden: 1) ¿Qué decisión se va a tomar con estos datos y quién la toma? 2) ¿Qué preguntas exactas debe responder y con qué métricas (y cómo se calcula cada una)? 3) ¿De dónde salen los datos, quién es el dueño de cada fuente y cómo puedo acceder? 4) ¿Cada cuánto llegan los datos y qué tan frescos deben estar para el usuario? 5) ¿Cuánto volumen hay hoy y cuánto crecerá? 6) ¿Qué pasa si el dato llega tarde o mal: cuál es el impacto? 7) ¿Hay datos sensibles y quién puede verlos? 8) ¿Dónde se va a consumir (Power BI, Excel, una app, un modelo)? 9) ¿Cómo sabremos que el resultado es correcto: contra qué número lo cuadramos?',
+      porque: 'Es la pregunta que muestra si piensas como alguien que resuelve problemas del negocio o como alguien que solo escribe código. Un pipeline perfecto que responde la pregunta equivocada no sirve.',
+      ejemplo: `Pedido: "Quiero un dashboard de ventas".
+Preguntas que cambian el diseño:
+- ¿Ventas brutas o netas de devoluciones?           → definición de la métrica
+- ¿Lo revisan una vez al día o durante el día?       → batch diario vs cada hora
+- ¿Por tienda, por vendedor o por producto?          → granularidad del modelo
+- ¿Contra qué reporte lo validamos? (el de finanzas) → prueba de conciliación`,
+      contar: 'Cuenta un caso donde una pregunta cambió el proyecto: "pensaban que necesitaban tiempo real, pero al preguntar descubrí que el gerente revisaba el reporte una vez al día a las 8:00 a. m. Un batch nocturno era suficiente y mucho más barato." Usa un caso tuyo, aunque sea de operaciones.',
+      evita: 'Empezar a hablar de Databricks, Spark o Kafka antes de entender para qué son los datos.' },
+    { id: 's2', cat: 'Frecuencia y latencia', nivel: 'Intermedio', rol: 'DE',
+      pregunta: '¿Batch, micro-batch o streaming (tiempo real)? ¿Cómo decides?',
+      respuesta: 'Lo decide la necesidad del negocio, no la moda. La pregunta clave es: "¿qué decisión se toma con este dato y cuánto cuesta que llegue tarde?". Batch (una o pocas veces al día) sirve para reportes de gestión, cierres y la mayoría de los dashboards: es más simple, barato y fácil de reprocesar. Micro-batch (cada 5–15 minutos) sirve cuando se necesita frescura durante el día, como inventario o ventas del día. Streaming (segundos) se justifica cuando hay que actuar de inmediato: detección de fraude, alertas de máquinas, precios dinámicos. Cada paso hacia el tiempo real sube el costo, la complejidad y lo difícil que es operar y corregir.',
+      porque: 'Evalúa si sabes equilibrar valor contra costo. Muchos candidatos proponen streaming para todo; un senior explica por qué no hace falta.',
+      ejemplo: `Caso                                  Latencia necesaria   Diseño
+Reporte de ventas para gerencia       1 día               Batch nocturno
+Inventario disponible en tiendas      15 minutos          Micro-batch
+Bloquear una transacción sospechosa   < 1 segundo         Streaming
+(En Databricks, el mismo código de Structured Streaming puede correr
+ con trigger(availableNow=True) como batch, o continuo como streaming.)`,
+      contar: '"Propuse micro-batch cada 15 minutos en vez de streaming: cumplía lo que el usuario necesitaba y costaba una fracción. Dejé el diseño preparado para bajar el intervalo si algún día hacía falta."',
+      evita: 'Decir "tiempo real" sin preguntar qué significa para el usuario: para muchos, "en tiempo real" significa "actualizado hoy".' },
+    { id: 's3', cat: 'Fuentes y carga', nivel: 'Senior', rol: 'DE',
+      pregunta: '¿Carga completa, incremental o CDC? ¿Qué necesitas saber de la fuente para decidir?',
+      respuesta: 'Necesito saber cómo cambia la fuente. Preguntas: ¿tiene una llave única confiable? ¿tiene una columna de fecha de modificación? ¿los registros se actualizan o se borran, o solo se agregan? ¿cuánto pesa la tabla completa? ¿puedo leer el log de cambios de la base? Con eso decido: carga completa si la tabla es pequeña o no hay forma confiable de saber qué cambió; incremental por watermark si hay fecha de modificación confiable y los borrados no importan; CDC (captura de cambios del log de la base) si hay actualizaciones y borrados frecuentes y la tabla es grande.',
+      porque: 'Es una decisión de diseño que define el costo, la frescura y la exactitud del pipeline. Muestra que conoces las fuentes y no solo el destino.',
+      ejemplo: `Fuente                         Decisión
+Catálogo de 3,000 productos     Carga completa diaria (pequeña, se reemplaza)
+Ventas: solo se agregan filas   Incremental por fecha/id
+Clientes: cambian y se borran   CDC → MERGE en silver (con borrados lógicos)`,
+      contar: 'Explica cómo verificaste lo que te dijeron: "me dijeron que la fecha de modificación siempre se actualizaba, pero al revisar encontré registros editados sin cambio de fecha; por eso agregué una ventana de relectura de 3 días."',
+      evita: 'Confiar en una columna de fecha sin comprobar que la fuente la actualiza en todos los casos.' },
+    { id: 's4', cat: 'Volumen y capacidad', nivel: 'Senior', rol: 'DE',
+      pregunta: '¿Cómo estimas el volumen y el crecimiento antes de diseñar?',
+      respuesta: 'Hago una estimación rápida con números redondos: registros por día × tamaño promedio por registro × días que hay que guardar, y le agrego el crecimiento esperado. Con eso decido si alcanza una base tradicional o hace falta un motor distribuido, cómo particionar, cuánto costará el almacenamiento y cuánto tardará reprocesar el histórico. No necesita ser exacto: necesita el orden de magnitud correcto.',
+      porque: 'En entrevistas de diseño esperan que hagas este cálculo en voz alta. Demuestra que tus decisiones (Spark sí o no, particiones, costos) tienen fundamento.',
+      ejemplo: `500 tiendas × 2,000 tickets/día × 5 líneas = 5 M filas/día
+5 M × ~200 bytes ≈ 1 GB/día sin comprimir (≈ 150–250 MB en Parquet)
+1 año ≈ 1.8 mil millones de filas, ~70 GB en Parquet
+→ Particionar o agrupar por fecha; Spark/lakehouse tiene sentido;
+  un reproceso de un día es barato, el de un año hay que planificarlo.`,
+      contar: 'Haz el cálculo en la pizarra paso a paso y redondea sin miedo. Al final di qué decisión cambia con ese número.',
+      evita: 'Decir "big data" sin cifras, o elegir Spark para unos pocos miles de filas.' },
+    { id: 's5', cat: 'Frecuencia y latencia', nivel: 'Senior', rol: 'DE',
+      pregunta: '¿Qué es un SLA de datos y cómo lo defines con el negocio?',
+      respuesta: 'Es el acuerdo de servicio con quien usa los datos. Lo defino en términos que el negocio entiende: frescura ("los datos de ayer estarán listos a las 7:00 a. m."), disponibilidad ("el dashboard funciona el 99% de los días hábiles"), calidad ("las ventas cuadran con contabilidad con diferencia menor a 0.1%") y tiempo de respuesta ante un incidente ("si falla, aviso antes de las 7:30 y lo corrijo el mismo día"). Luego lo convierto en controles técnicos: hora límite del job, alertas, pruebas y un responsable de guardia.',
+      porque: 'Convierte expectativas vagas ("que esté actualizado") en compromisos medibles. Es una conversación típica de nivel senior.',
+      ejemplo: `SLA acordado: datos de ayer listos 7:00 a. m., lunes a sábado.
+Controles:
+- El job empieza 4:00 a. m.; alerta si a las 6:30 no ha terminado
+- Prueba de frescura: MAX(fecha) = ayer
+- Prueba de volumen: filas de ayer dentro de ±30% del promedio
+- Aviso automático a usuarios si se incumple`,
+      contar: '"Antes del SLA, los usuarios abrían el reporte a las 6:00 y veían datos viejos sin saberlo. Acordamos la hora, agregué un sello de última actualización en el dashboard y las quejas desaparecieron."',
+      evita: 'Prometer disponibilidad del 100% o tiempos que dependen de una fuente que no controlas.' },
+    { id: 's6', cat: 'Requisitos y negocio', nivel: 'Intermedio', rol: 'DE y DA',
+      pregunta: 'El requerimiento es ambiguo o dos áreas piden cosas distintas. ¿Qué haces?',
+      respuesta: 'No adivino. 1) Escribo lo que entendí en un documento corto con ejemplos concretos (una fila de ejemplo, una cifra calculada a mano) y lo valido con quienes lo pidieron. 2) Si dos áreas definen distinto la misma métrica, pongo ambas definiciones lado a lado con su resultado y lo llevo a quien decide (el dueño del dato o el gerente), para que exista una sola definición oficial. 3) Mientras tanto, entrego una primera versión pequeña para obtener opiniones reales, en vez de construir todo y descubrir al final que no era lo que querían.',
+      porque: 'Evalúa comunicación y manejo de stakeholders, que en la práctica es tan importante como el SQL.',
+      ejemplo: `"Cliente activo"
+Ventas:     compró en los últimos 90 días     → 12,400
+Marketing:  abrió un correo en 30 días        → 31,900
+Propuesta: dos métricas con nombres distintos ("comprador activo" y
+"cliente comprometido") y documentadas en el modelo semántico.`,
+      contar: 'Usa experiencias de coordinación con varias áreas (producción, ventas, finanzas): el mecanismo es el mismo que en datos.',
+      evita: 'Elegir tú la definición sin consultarlo, o esperar a tener todo "perfectamente definido" para empezar.' },
+    { id: 's7', cat: 'Requisitos y negocio', nivel: 'Senior', rol: 'DE y DA',
+      pregunta: '¿Qué pones en un documento de diseño antes de empezar a construir?',
+      respuesta: 'Un documento corto (1–3 páginas) que cualquiera pueda revisar: objetivo y decisión de negocio que apoya; usuarios y cómo consumirán los datos; métricas con su definición exacta; fuentes, dueños y forma de acceso; frecuencia, volumen y SLA; arquitectura propuesta (capas, herramientas) y por qué; reglas de calidad y cómo se validará el resultado; seguridad y permisos; riesgos y supuestos; y, muy importante, lo que queda fuera del alcance. Se revisa con el negocio y con el equipo técnico antes de escribir código.',
+      porque: 'Muestra madurez: evita retrabajo, deja las decisiones por escrito y facilita que otros revisen. Las empresas grandes lo exigen.',
+      ejemplo: `Diseño: KPIs de tipo de cambio
+Objetivo:     seguir la variación diaria y mensual del USD/DOP
+Usuarios:     finanzas, en Power BI, cada mañana
+Fuente:       archivo oficial del Banco Central, diario
+SLA:          listo 8:00 a. m.; prueba de conciliación con la fuente
+Fuera de alcance: pronósticos, otras monedas (fase 2)`,
+      contar: 'Si tu proyecto de portafolio tiene README con arquitectura y decisiones, menciónalo: es exactamente esto.',
+      evita: 'Escribir un documento de 30 páginas que nadie lee, o no dejar nada por escrito.' },
+    { id: 's8', cat: 'Arquitectura', nivel: 'Senior', rol: 'DE',
+      pregunta: '¿Data warehouse, data lake o lakehouse? ¿Cómo eliges?',
+      respuesta: 'Depende de los tipos de datos, los usuarios y el equipo. Un data warehouse (Snowflake, BigQuery, Synapse) es ideal para datos estructurados y consultas SQL de BI, con poco mantenimiento. Un data lake guarda cualquier formato barato, pero sin gobierno se vuelve un "pantano". Un lakehouse (Databricks, Microsoft Fabric) combina ambos: archivos abiertos (Delta/Parquet) con transacciones, gobierno y SQL, y sirve a la vez a BI, ingeniería y machine learning. También pesan lo que la empresa ya usa (si todo es Microsoft, Fabric encaja), el costo y las habilidades del equipo.',
+      porque: 'No buscan una respuesta "correcta" sino criterios claros. Muestra que conoces el panorama y que decides por contexto.',
+      ejemplo: `Empresa con Power BI y Office 365, datos de ERP y Excel → Fabric
+Equipo con Spark, datos semiestructurados y ML            → Databricks
+Solo reportes SQL sobre datos estructurados               → warehouse`,
+      contar: 'Explica por qué elegiste la plataforma de tu proyecto y qué harías distinto en una empresa con otro contexto.',
+      evita: 'Defender una herramienta como si fuera la única opción.' },
+    { id: 's9', cat: 'Confiabilidad y operación', nivel: 'Senior', rol: 'DE',
+      pregunta: '¿Cómo diseñas un pipeline pensando en que va a fallar?',
+      respuesta: 'Asumo que fallará y diseño para recuperarme rápido: tareas idempotentes que se pueden reintentar sin duplicar; reintentos automáticos con espera para errores temporales; registros problemáticos a cuarentena en lugar de detener todo por una fila; alertas con contexto (qué falló, en qué paso, a quién avisar); checkpoints para retomar desde donde quedó; capacidad de backfill por fecha; y un manual corto (runbook) que diga qué hacer en los fallos más comunes.',
+      porque: 'Diferencia a quien ha operado pipelines en producción de quien solo los ha construido.',
+      ejemplo: `Fallo                         Respuesta del diseño
+La API responde 503            Reintento 3 veces con espera 1, 2, 4 min
+Una fila con fecha inválida    Va a cuarentena; el resto continúa
+El archivo no llegó a las 5:00 Alerta y el dashboard muestra la fecha del último dato
+Hay que corregir marzo         Backfill por fecha, idempotente`,
+      contar: 'Relaciónalo con tu experiencia en calidad: "en planta no se detiene toda la línea por una pieza defectuosa: se separa, se registra y se analiza la causa".',
+      evita: 'Decir "lo monitoreo manualmente cada mañana".' },
+    { id: 's10', cat: 'Fuentes y carga', nivel: 'Senior', rol: 'DE',
+      pregunta: '¿Qué haces si la fuente cambia su esquema sin avisar? ¿Qué es un contrato de datos?',
+      respuesta: 'Primero, me protejo: valido el esquema al entrar (bronze) y, si falta una columna obligatoria o cambia un tipo, el pipeline se detiene antes de contaminar silver y gold, y alerta. Columnas nuevas se registran sin romper nada. Segundo, lo prevengo con un contrato de datos: un acuerdo escrito con el equipo dueño de la fuente que define columnas, tipos, significado, frecuencia y cómo se avisan los cambios. Así un cambio se vuelve una conversación planificada y no un incidente.',
+      porque: 'Los cambios de esquema son de los incidentes más comunes. Evalúa si piensas en prevención y en relaciones con otros equipos.',
+      ejemplo: `contrato: ventas_diarias
+dueño: equipo de sistemas de caja
+columnas:
+  venta_id:  entero, único, obligatorio
+  fecha:     fecha (AAAA-MM-DD), obligatorio
+  monto:     decimal(12,2), >= 0
+frecuencia: diaria, antes de las 5:00 a. m.
+cambios: avisar con 2 semanas; versiones v1, v2…`,
+      contar: '"Un proveedor renombró una columna. La validación de esquema detuvo la carga en bronze, nadie vio números en cero y acordamos con ellos avisar los cambios con anticipación."',
+      evita: 'Activar la evolución automática del esquema para todo sin revisar lo que entra.' },
+    { id: 's11', cat: 'Arquitectura', nivel: 'Intermedio', rol: 'DE',
+      pregunta: '¿Cómo tomas en cuenta los costos al diseñar?',
+      respuesta: 'Los costos son un requisito más. Los principales factores son el cómputo (cuánto tiempo y qué tamaño de clúster), el almacenamiento y el movimiento de datos. Reduzco costos procesando solo lo nuevo (incremental), leyendo solo columnas y particiones necesarias, pre-agregando en gold lo que el dashboard consulta muchas veces, apagando clústeres inactivos o usando cómputo serverless, ajustando la frecuencia a lo que el negocio necesita y borrando o archivando datos que nadie usa. Y lo mido: costo por ejecución y por tabla.',
+      porque: 'En la nube cada decisión técnica tiene un precio. Las empresas valoran a quien diseña pensando en eso.',
+      ejemplo: `Antes: el dashboard consultaba 2 años de detalle en cada clic
+Después: tabla gold diaria (365 filas por tienda por año)
+→ consultas de segundos y mucho menos cómputo`,
+      contar: 'Da una cifra si la tienes; si no, explica el razonamiento y cómo lo medirías.',
+      evita: 'Ignorar el costo ("la nube escala sola") o sacrificar requisitos del negocio por ahorrar.' },
+    { id: 's12', cat: 'Requisitos y negocio', nivel: 'Intermedio', rol: 'DE y DA',
+      pregunta: '¿Cómo validas con el negocio que lo que construiste es correcto?',
+      respuesta: 'Defino desde el inicio contra qué se compara: un reporte oficial, un cierre contable o un cálculo manual. Al terminar: 1) concilio totales y conteos contra esa referencia; 2) reviso casos concretos con el usuario (un cliente, un día, una tienda que él conoce bien); 3) hago una prueba de aceptación donde el usuario responde sus propias preguntas con la herramienta; 4) documento diferencias conocidas y su explicación. Solo después se declara "listo".',
+      porque: 'La confianza en los datos se gana con validación visible. Evalúa si cierras el ciclo con el usuario.',
+      ejemplo: `Conciliación de marzo
+Fuente (contabilidad):  RD$ 48,215,330.00
+Gold (lakehouse):       RD$ 48,215,330.00   Diferencia: 0.00
+Caso revisado con el usuario: tienda Santiago Centro, 15/03 ✔`,
+      contar: 'En tu proyecto RD Economic puedes mostrar la conciliación con la fuente oficial: es la evidencia de que validaste.',
+      evita: 'Entregar sin validar y esperar a que el usuario encuentre los errores.' },
+    { id: 's13', cat: 'Arquitectura', nivel: 'Senior', rol: 'DE',
+      pregunta: 'Diseña un sistema para mostrar pedidos en tiempo casi real en un tablero operativo.',
+      respuesta: 'Primero confirmo requisitos: ¿qué tan fresco (segundos o minutos)?, ¿cuántos eventos por segundo?, ¿qué se hace con el dato (alertar, mirar)? Propuesta típica: la aplicación publica cada pedido como evento en una cola (Kafka, Event Hubs); un proceso de streaming lo lee, lo deduplica por id de pedido, maneja eventos que llegan tarde con un watermark y escribe en una tabla Delta bronze/silver; una tabla gold agrega por ventana de tiempo (pedidos por minuto, por estado) para el tablero. Además, un proceso batch nocturno reconcilia contra la base transaccional y corrige diferencias. Monitoreo de retraso (lag) y alertas.',
+      porque: 'Es la variante de streaming de la pregunta de diseño. Evalúan conceptos (eventos, duplicados, datos tardíos, reconciliación) más que herramientas.',
+      ejemplo: `App de pedidos → cola de eventos (Event Hubs/Kafka)
+  → Structured Streaming: dedupe por pedido_id + watermark 10 min
+  → silver.pedidos_eventos (Delta)
+  → gold.pedidos_por_minuto → tablero (refresco 1 min)
+Batch nocturno: reconciliar contra la base de pedidos`,
+      contar: 'Cierra con el compromiso: "si el negocio acepta 15 minutos de retraso, haría lo mismo con micro-batch y bajaría el costo".',
+      evita: 'Olvidar los duplicados y los eventos que llegan desordenados: en streaming siempre ocurren.' },
+    { id: 's14', cat: 'Seguridad y gobierno', nivel: 'Intermedio', rol: 'DE y DA',
+      pregunta: '¿Qué preguntas de seguridad y gobierno haces antes de construir?',
+      respuesta: '¿Hay datos personales o sensibles (cédulas, salarios, salud, datos de clientes)? ¿Quién puede ver qué: todos los datos, solo su región, solo agregados? ¿Hay regulación o políticas internas que cumplir (retención, anonimización)? ¿Cuánto tiempo se deben guardar los datos y cuándo se borran? ¿Quién es el dueño de cada dato y quién aprueba accesos? Con las respuestas defino permisos por grupo, máscaras de columnas, filtros por fila, cifrado y auditoría desde el diseño, no al final.',
+      porque: 'Agregar seguridad al final es caro y riesgoso. Las empresas reguladas lo evalúan siempre.',
+      ejemplo: `Requisito: gerentes regionales ven solo su región; nadie fuera de RR. HH. ve salarios.
+Diseño: filtro por fila según el grupo del usuario (RLS en Power BI o
+Unity Catalog) + máscara en la columna salario.`,
+      contar: 'Menciona la seguridad a nivel de fila (RLS) si la has configurado en Power BI.',
+      evita: 'Dar acceso total "mientras tanto" y planear restringirlo después.' }
+  ];
+
+  /* Lista de verificación: preguntas antes de construir */
+  root.LABBANCO.checklist = [
+    ['1. Objetivo de negocio: ', '¿Qué decisión se va a tomar? ¿Quién la toma? ¿Qué pasa hoy sin estos datos?'],
+    ['2. Métricas: ', '¿Qué se mide exactamente? Fórmula, filtros, exclusiones y unidad de cada métrica.'],
+    ['3. Usuarios y consumo: ', '¿Quién lo usa, en qué herramienta (Power BI, Excel, app, modelo) y cada cuánto lo mira?'],
+    ['4. Fuentes: ', '¿Dónde están los datos, en qué formato, quién es el dueño y cómo se accede (base, API, archivos)?'],
+    ['5. Frecuencia y latencia: ', '¿Cada cuánto llegan los datos? ¿Qué tan frescos deben estar? ¿Batch, micro-batch o tiempo real?'],
+    ['6. Forma de carga: ', '¿Los registros solo se agregan o también cambian y se borran? ¿Hay llave única y fecha de modificación? ¿Completa, incremental o CDC?'],
+    ['7. Volumen y crecimiento: ', '¿Cuántas filas por día hoy? ¿Cuánto crecerá? ¿Cuánto histórico se necesita?'],
+    ['8. Calidad: ', '¿Qué es un dato válido? ¿Contra qué se concilia? ¿Qué hacemos con los registros malos?'],
+    ['9. SLA: ', '¿A qué hora debe estar listo? ¿Qué pasa si falla y quién se entera?'],
+    ['10. Seguridad: ', '¿Hay datos sensibles? ¿Quién puede ver qué? ¿Cuánto tiempo se guardan?'],
+    ['11. Costo y equipo: ', '¿Qué presupuesto hay? ¿Qué plataforma usa ya la empresa y qué sabe operar el equipo?'],
+    ['12. Alcance: ', '¿Qué entra en la primera versión y qué queda para después?']
+  ];
+
   /* ---------- Vista: filtros y tarjetas (la usa la lección "preguntas30") ---------- */
-  root.LABBANCO.render = function (c) {
+  root.LABBANCO.render = function (c, cual) {
     const B = root.LABBANCO, doc = root.document;
+    const LISTA = B[cual || 'preguntas'];
+    const CATS = [...new Set(LISTA.map(q => q.cat))];
     const mk = (tag, cls, txt) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
     const f = { rol: 'Todos', nivel: 'Todos', cat: 'Todas', txt: '' };
     const wrap = mk('div', 'banco');
+    if (cual === 'sistemas') {
+      wrap.appendChild(mk('h4', '', 'Lista de verificación: las 12 preguntas antes de construir'));
+      const cl = mk('ol', 'bk-check');
+      B.checklist.forEach(x => { const li = mk('li'); li.appendChild(mk('b', '', x[0].replace(/^\d+\.\s*/, ''))); li.appendChild(doc.createTextNode(x[1])); cl.appendChild(li); });
+      wrap.appendChild(cl);
+      wrap.appendChild(mk('h4', '', 'Preguntas de entrevista sobre diseño y requisitos'));
+    }
     const bar = mk('div', 'bk-bar');
     const grupo = (nombre, clave, ops) => {
       const g = mk('div', 'bk-grp'); g.appendChild(mk('span', 'bk-lbl', nombre));
@@ -373,9 +559,9 @@ Prevención: prueba de esquema en bronze + alerta automática.`,
     };
     grupo('Rol', 'rol', ['Todos', 'Data Engineer', 'Data Analyst']);
     grupo('Nivel', 'nivel', ['Todos', 'Intermedio', 'Senior']);
-    grupo('Tema', 'cat', ['Todas'].concat(B.categorias));
+    if (CATS.length > 1) grupo('Tema', 'cat', ['Todas'].concat(CATS));
     const fila = mk('div', 'bk-row');
-    const inp = mk('input', 'bk-buscar'); inp.type = 'search'; inp.placeholder = 'Buscar: JOIN, SCD, idempotencia, KPI…';
+    const inp = mk('input', 'bk-buscar'); inp.type = 'search'; inp.placeholder = cual === 'sistemas' ? 'Buscar: streaming, SLA, CDC, costos…' : 'Buscar: JOIN, SCD, idempotencia, KPI…';
     inp.addEventListener('input', () => { f.txt = inp.value.trim().toLowerCase(); dibujar(); });
     const info = mk('span', 'bk-info');
     const abrir = mk('button', 'bk-chip', 'Abrir todas'); abrir.type = 'button';
@@ -394,11 +580,11 @@ Prevención: prueba de esquema en bronze + alerta automática.`,
     const seccion = (d, titulo, texto, cls) => { const s = mk('div', 'bk-sec ' + (cls || '')); s.appendChild(mk('div', 'bk-h', titulo)); s.appendChild(mk(cls === 'code' ? 'pre' : 'p', '', texto)); d.appendChild(s); };
     function dibujar() {
       while (lista.firstChild) lista.removeChild(lista.firstChild);
-      const qs = B.preguntas.filter(pasa);
-      info.textContent = qs.length + ' de ' + B.preguntas.length + ' preguntas';
+      const qs = LISTA.filter(pasa);
+      info.textContent = qs.length + ' de ' + LISTA.length + ' preguntas';
       if (!qs.length) { lista.appendChild(mk('p', 'bk-vacio', 'No hay preguntas con esos filtros.')); return; }
       qs.forEach(q => {
-        const n = B.preguntas.indexOf(q) + 1, d = mk('details', 'bk-card'), s = mk('summary');
+        const n = LISTA.indexOf(q) + 1, d = mk('details', 'bk-card'), s = mk('summary');
         s.appendChild(mk('span', 'bk-n', String(n)));
         s.appendChild(mk('span', 'bk-q', q.pregunta));
         const tags = mk('span', 'bk-tags');
@@ -429,10 +615,20 @@ Prevención: prueba de esquema en bronze + alerta automática.`,
         'Cada tarjeta trae cinco partes: la <b>respuesta</b> bien explicada, <b>por qué la preguntan</b> (lo que evalúa el entrevistador), un <b>ejemplo</b> con código o un caso, <b>cómo contarlo</b> como una historia breve y el <b>error que debes evitar</b>.',
         'Úsalas así: lee la pregunta, responde en voz alta sin abrir la tarjeta y después compara. Las historias de "Cómo contarlo" son modelos: cámbialas por casos y cifras reales tuyos.'
       ],
-      banco: true,
+      banco: 'preguntas',
       tip: 'Estructura que funciona para casi cualquier pregunta: definición en una frase, por qué importa, un ejemplo concreto (mejor si es tuyo) y el compromiso o el error típico.'
     };
+    LAB.lessons.disenosis = {
+      titulo: 'Antes de construir: requisitos y diseño de sistemas',
+      facil: [
+        'Antes de escribir una sola línea de SQL o Python, un buen Data Engineer o Data Analyst entiende el problema. Este paso se llama <b>levantamiento de requisitos</b> y es la base del <b>diseño de sistemas</b>: reunirse con los <b>stakeholders</b> (las personas que usarán o entregan los datos) y convertir sus respuestas en decisiones técnicas.',
+        'Por ejemplo: si los datos llegan una vez al día y el gerente los mira cada mañana, basta con un proceso <b>batch</b> nocturno. Si hay que bloquear un fraude en segundos, hace falta <b>streaming</b>. Si la tabla es pequeña se recarga completa; si es grande y cambia, se carga de forma <b>incremental</b> o con <b>CDC</b>. Todo eso se decide preguntando, no adivinando.',
+        'En las entrevistas de nivel intermedio y senior esto se evalúa mucho: antes de dibujar una arquitectura, el entrevistador espera que hagas preguntas. Abajo tienes la lista de verificación y 14 preguntas de entrevista con su respuesta, el porqué, un ejemplo y cómo contarlo.'
+      ],
+      banco: 'sistemas',
+      tip: 'En una entrevista de diseño, dedica los primeros 5 minutos a preguntar: objetivo, usuarios, frecuencia, volumen, calidad y SLA. Luego di en voz alta las suposiciones que tomas y diseña con ellas.'
+    };
     const ent = LAB.path.find(p => p.t === 'Entrevista técnica');
-    if (ent && ent.items.indexOf('preguntas30') < 0) ent.items.push('preguntas30');
+    if (ent) ['disenosis', 'preguntas30'].forEach(id => { if (ent.items.indexOf(id) < 0) ent.items.push(id); });
   }
 })(typeof window !== 'undefined' ? window : globalThis);
