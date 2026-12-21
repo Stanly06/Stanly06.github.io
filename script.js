@@ -13,7 +13,7 @@
     root.setAttribute('data-lang', l); root.lang = l;
     try { localStorage.setItem('sf2-lang', l); } catch (e) {}
     $$('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.set === l ? 'true' : 'false'); });
-    $$('[data-cv]').forEach(function (a) { a.href = 'cv/Stanly_Fernandez_CV_' + (l === 'es' ? 'ES' : 'EN') + '.pdf?v=20261218'; });
+    $$('[data-cv]').forEach(function (a) { a.href = 'cv/Stanly_Fernandez_CV_' + (l === 'es' ? 'ES' : 'EN') + '.pdf?v=20261221'; });
     if (hasG) ScrollTrigger.refresh();
   }
   $$('.lang button').forEach(function (b) { b.addEventListener('click', function () { setLang(b.dataset.set); }); });
