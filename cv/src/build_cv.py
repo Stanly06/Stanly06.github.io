@@ -19,7 +19,7 @@ CV = {
           ("SQL & Programming","SQL (PostgreSQL), JOINs, CTEs, Window Functions, Subqueries, Python (pandas, NumPy, Matplotlib), JavaScript (Chart.js), Git, GitHub"),
           ("Cloud","Azure Databricks, Azure Data Lake, Microsoft Fabric (in training)"),
           ("Operations & Quality","Six Sigma, Kaizen, 5S, Quality Control (DPU, CPK), Root Cause Analysis, Production Planning, SAP"),
-          ("Languages","Spanish (Native), English (Professional Working Proficiency)")],
+          ("Languages","Spanish (Native), English (Intermediate, B1 to B2)")],
   jobs=[("Quality Control & Production Assistant","CdF Domitab SA","Santiago de los Caballeros, Dominican Republic","Feb 2023 – Present",[
           "Lead the production team of the tobacco selection area: organize the staff, assign daily tasks and control the output, yield and quality of the selected tobacco.",
           "Coordinate with supervisors and production assistants the wrapper and selection, pile fermentation, stemming and re-sorting, packing and inventory areas, with about 400 workers under indirect supervision.",
@@ -50,9 +50,9 @@ CV = {
           "Trained a win-probability model (56.0% accuracy vs 52.9% baseline on an unseen season) and orchestrated a daily 13-task Lakeflow Job that refreshes a bilingual website."]),
         ("Road Safety Intelligence: DIGESETT Traffic Violations","Power BI, DAX, Power Query, Star Schema, Python","2026",
           ("Interactive report: stanly06.github.io/digesett","https://stanly06.github.io/digesett/","Video: youtu.be/H1DxS_GsQvc","https://youtu.be/H1DxS_GsQvc","GitHub repository","https://github.com/Stanly06/digesett-road-safety-intelligence"),[
-          "Built a 5-page Power BI report on 13.3 million official DIGESETT traffic violations (2018–2026) and road deaths (2016–2025) that answers 12 documented business questions on trends, top violations, seasonality and fatalities, to guide prevention campaigns.",
+          "Built a 6-page Power BI report on 13.3 million official DIGESETT traffic violations (2018–2026) and road deaths (2016–2025) that answers 12 documented business questions on trends, top violations, seasonality and fatalities, to guide prevention campaigns.",
           "Transformed wide Excel files in Power Query (unpivot, unpublished months vs real zeros) and mapped 145 raw violation names to 106 canonical types; designed a constellation star schema with two fact tables and a shared date dimension.",
-          "Wrote 60 DAX measures that compare only equivalent periods (2026 YoY −17.2% instead of a misleading −36.2%) and validated every yearly total and 56 measures against an independent Python calculation.",
+          "Wrote 86 DAX measures that compare only equivalent periods (2026 YoY −17.2% instead of a misleading −36.2%) and validated every yearly total and 56 measures against an independent Python calculation.",
           "Documented the BRD, business questions and insights (e.g., no-helmet violations = 27.2% of the total; Top 10 types = 74.8%), data dictionary and DAX catalog; versioned as PBIP in Git."]),
         ("Netflix Content Intelligence","Power BI, DAX, Power Query, Star Schema, Python","2026",
           ("Interactive report: stanly06.github.io/netflix","https://stanly06.github.io/netflix/","Video: youtu.be/ntaK5z9Tbg0","https://youtu.be/ntaK5z9Tbg0","GitHub repository","https://github.com/Stanly06/netflix-content-intelligence-powerbi"),[
@@ -81,7 +81,7 @@ CV = {
           ("SQL y Programación","SQL (PostgreSQL), JOINs, CTEs, Funciones de Ventana, Subconsultas, Python (pandas, NumPy, Matplotlib), JavaScript (Chart.js), Git, GitHub"),
           ("Nube","Azure Databricks, Azure Data Lake, Microsoft Fabric (en formación)"),
           ("Operaciones y Calidad","Six Sigma, Kaizen, 5S, Control de Calidad (DPU, CPK), Análisis de Causa Raíz, Planificación de la Producción, SAP"),
-          ("Idiomas","Español (nativo), Inglés (nivel profesional)")],
+          ("Idiomas","Español (nativo), Inglés (intermedio, B1 a B2)")],
   jobs=[("Asistente de Control de Calidad y Producción","CdF Domitab SA","Santiago de los Caballeros, República Dominicana","Feb 2023 – Actualidad",[
           "Lidero el equipo de producción del área de selección de tabaco: organizo al personal, asigno las tareas diarias y controlo la producción, el rendimiento y la calidad del tabaco seleccionado.",
           "Coordino con supervisores y auxiliares las áreas de capa y selección, fermentación en troja, despalillado y resago, empaque e inventario, con unas 400 personas bajo supervisión indirecta.",
@@ -112,9 +112,9 @@ CV = {
           "Entrené un modelo de victoria (56.0% de acierto vs 52.9% base en una temporada no vista) y orquesté un Job diario de 13 tareas que actualiza una web bilingüe."]),
         ("Road Safety Intelligence: Infracciones de Tránsito DIGESETT","Power BI, DAX, Power Query, Modelo Estrella, Python","2026",
           ("Reporte interactivo: stanly06.github.io/digesett","https://stanly06.github.io/digesett/","Video: youtu.be/H1DxS_GsQvc","https://youtu.be/H1DxS_GsQvc","Repositorio en GitHub","https://github.com/Stanly06/digesett-road-safety-intelligence"),[
-          "Construí un reporte de Power BI de 5 páginas sobre 13.3 millones de infracciones oficiales de la DIGESETT (2018–2026) y fallecimientos viales (2016–2025) que responde 12 preguntas de negocio documentadas (tendencias, principales infracciones, estacionalidad y fallecimientos) para priorizar campañas de prevención.",
+          "Construí un reporte de Power BI de 6 páginas sobre 13.3 millones de infracciones oficiales de la DIGESETT (2018–2026) y fallecimientos viales (2016–2025) que responde 12 preguntas de negocio documentadas (tendencias, principales infracciones, estacionalidad y fallecimientos) para priorizar campañas de prevención.",
           "Transformé Excel anchos en Power Query (despivoteo; meses no publicados vs ceros reales), mapeé 145 nombres a 106 tipos canónicos y diseñé un modelo estrella de constelación (2 tablas de hechos, 1 dimensión de fechas).",
-          "Escribí 60 medidas DAX que comparan solo periodos equivalentes (2026: −17.2%, no un engañoso −36.2%) y validé cada total anual y 56 medidas con Python.",
+          "Escribí 86 medidas DAX que comparan solo periodos equivalentes (2026: −17.2%, no un engañoso −36.2%) y validé cada total anual y 56 medidas con Python.",
           "Documenté el BRD, las preguntas de negocio e insights (no usar casco = 27.2% del total; Top 10 = 74.8%), el diccionario de datos y el catálogo DAX; versionado como PBIP en Git."]),
         ("Netflix Content Intelligence","Power BI, DAX, Power Query, Modelo Estrella, Python","2026",
           ("Reporte interactivo: stanly06.github.io/netflix","https://stanly06.github.io/netflix/","Video: youtu.be/ntaK5z9Tbg0","https://youtu.be/ntaK5z9Tbg0","Repositorio en GitHub","https://github.com/Stanly06/netflix-content-intelligence-powerbi"),[
