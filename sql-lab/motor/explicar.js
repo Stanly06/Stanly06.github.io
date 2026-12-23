@@ -51,6 +51,15 @@
 
   /* ---------- 2. Funciones y palabras que se explican aparte ---------- */
   const FUNCIONES = [
+    [/\bTOP\b/i, 'TOP n deja solo las primeras n filas según el ORDER BY. Es el LIMIT de SQL Server.'],
+    [/GETDATE\(/i, 'GETDATE() es la fecha y hora de hoy en SQL Server.'],
+    [/DATEDIFF\(/i, 'DATEDIFF(unidad, a, b) cuenta los días, meses o años entre dos fechas.'],
+    [/DATEADD\(/i, 'DATEADD(unidad, n, fecha) suma n días, meses o años. Con n negativo, resta.'],
+    [/\bISNULL\(/i, 'ISNULL(x, y) usa y cuando x es NULL.'],
+    [/TRY_CAST\(/i, 'TRY_CAST convierte el tipo; si no puede, devuelve NULL en lugar de un error.'],
+    [/IDENTITY/i, 'IDENTITY(1,1) numera las filas solo: empieza en 1 y sube de 1 en 1.'],
+    [/\bDEFAULT\b/i, 'DEFAULT es el valor que toma la columna si no lo escriben.'],
+    [/\bCHECK\s*\(/i, 'CHECK es una regla: si el dato no la cumple, no se guarda.'],
     [/COUNT\(\s*\*\s*\)/i, 'COUNT(*) cuenta todas las filas, incluso las que tienen NULL.'],
     [/COUNT\(\s*DISTINCT/i, 'COUNT(DISTINCT x) cuenta cuántos valores diferentes hay, sin repetir.'],
     [/COUNT\(\s*(?!\*|DISTINCT)/i, 'COUNT(columna) cuenta las filas donde esa columna NO es NULL.'],
@@ -108,6 +117,32 @@
     const t = linea.trim(); const U = t.toUpperCase();
     if (!t) return '';
     if (t.startsWith('--')) return 'Comentario: la base de datos lo ignora. Sirve para explicar el código a otras personas.';
+    if (/^GO$/.test(U)) return 'Cierra el lote: lo de arriba se ejecuta completo antes de seguir. No es SQL, lo entiende SSMS.';
+    if (/^CREATE (OR ALTER )?PROC/.test(U)) return 'Crea el procedimiento ' + (t.match(/PROC(?:EDURE)?\s+([\w.]+)/i) || [])[1] + ': un proceso guardado en la base que se llama con EXEC.';
+    if (/^CREATE OR ALTER VIEW/.test(U)) return 'Crea la vista ' + (t.match(/VIEW\s+([\w.]+)/i) || [])[1] + ' o la reemplaza si ya existe.';
+    if (/^@\w+/.test(t)) return 'Parámetro ' + t.match(/^@\w+/)[0] + ': un dato que recibe el procedimiento' + (/=/.test(t) ? '. Si no lo escriben, usa el valor por defecto.' : '.');
+    if (/^AS$/.test(U)) return 'Desde aquí empieza el contenido.';
+    if (/^BEGIN TRY/.test(U)) return 'Intenta ejecutar lo que sigue. Si algo falla, salta al CATCH.';
+    if (/^BEGIN CATCH/.test(U)) return 'Esto solo se ejecuta si hubo un error dentro del TRY.';
+    if (/^BEGIN$/.test(U)) return 'Abre un bloque de instrucciones que van juntas.';
+    if (/^END\b/.test(U)) return 'Cierra el bloque.';
+    if (/^SET NOCOUNT/.test(U)) return 'Apaga el mensaje de filas afectadas. Es una buena costumbre en procedimientos.';
+    if (/^IF\b/.test(U)) return 'Solo si se cumple la condición, ejecuta lo que sigue: ' + corta(despues(t, 'IF'), 90) + '.';
+    if (/^THROW/.test(U)) return 'Detiene el procedimiento y devuelve un error con ese mensaje.';
+    if (/^EXECUTE AS/.test(U)) return 'Te convierte en ese usuario para probar qué puede hacer.';
+    if (/^REVERT/.test(U)) return 'Vuelves a tu cuenta de administrador.';
+    if (/^EXEC/.test(U)) return 'Ejecuta el procedimiento ' + (t.match(/EXEC(?:UTE)?\s+([\w.]+)/i) || [])[1] + ' con los valores que le pasas.';
+    if (/^CREATE LOGIN/.test(U)) return 'Crea la identidad para entrar al servidor.';
+    if (/^CREATE USER/.test(U)) return 'Crea el usuario dentro de esta base de datos.';
+    if (/^CREATE ROLE/.test(U)) return 'Crea un rol: un grupo que comparte permisos.';
+    if (/^ALTER ROLE/.test(U)) return /DROP MEMBER/.test(U) ? 'Saca a esa persona del rol.' : 'Mete a esa persona en el rol: recibe todos sus permisos.';
+    if (/^GRANT/.test(U)) return 'Da permiso: ' + corta(despues(t, 'GRANT'), 90) + '.';
+    if (/^DENY/.test(U)) return 'Prohíbe, aunque otro rol lo permita: ' + corta(despues(t, 'DENY'), 80) + '.';
+    if (/^REVOKE/.test(U)) return 'Retira un permiso o una prohibición anterior: ' + corta(despues(t, 'REVOKE'), 80) + '.';
+    if (/^RIGHT JOIN/.test(U)) return 'Une y conserva TODAS las filas de la tabla de la derecha, la que va después de JOIN.';
+    if (/^FULL (OUTER )?JOIN/.test(U)) return 'Une y conserva las filas de los DOS lados. Donde no hay pareja, salen NULL.';
+    if (/^ADD\b/.test(U)) return 'Agrega a la tabla: ' + corta(despues(t, 'ADD'), 90) + '.';
+    if (/^ALTER COLUMN/.test(U)) return 'Cambia el tipo de la columna o si acepta NULL.';
     if (/^WITH RECURSIVE/.test(U)) { const n = (t.match(/RECURSIVE\s+(\w+)/i) || [])[1]; return 'Empieza una CTE recursiva llamada ' + n + ': una consulta que se llama a sí misma para generar filas (un calendario, una jerarquía) hasta que se cumple la condición de parada.'; }
     if (/^WITH\s+\w+/.test(U) || /^\w+\s+AS\s*\($/i.test(t) || /^\w+\s+AS\s*\(/i.test(t) && estado.enWith) { const n = (t.match(/^(?:WITH\s+)?(\w+)/i) || [])[1]; estado.enWith = true; return 'Crea un paso intermedio (CTE) llamado ' + n + '. Es como una tabla temporal que solo existe mientras corre esta consulta, y que los pasos siguientes pueden usar por su nombre.'; }
     if (/^EXPLAIN QUERY PLAN/.test(U)) return 'No ejecuta la consulta: muestra el plan que seguiría la base. Busca SCAN (lee toda la tabla) o SEARCH ... USING INDEX (usa un índice).';

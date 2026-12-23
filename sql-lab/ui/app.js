@@ -8,6 +8,7 @@
 (function () {
   'use strict';
   var LAB = window.LAB, ENG = window.LABENGINE, XP = window.LABEXPLICAR, GLOS = LAB.glosario || {};
+  var TS = window.LABTSQL, dial = 'sqlite';   // dialecto del editor: 'sqlite' o 'tsql' (SQL Server)
   var STORE = 'sf-sqllab-v3';
   var COLORS = { mlb: '#FF4D8D', super: '#FFB547', ecom: '#B79CFF', clinica: '#3DDC97', banco: '#19D3C5', rrhh: '#7FB2FF', acero: '#FF8A4C' };
   var TOUR_KEY = 'sf-sqllab-tour';
@@ -47,13 +48,22 @@
   function byTopic(t) { return ALL.filter(function (q) { return q.topic === t; }); }
 
   /* plantillas */
-  var TPL = [['Plantillas…', ''], ['SELECT con filtro', 'SELECT columna1, columna2\nFROM tabla\nWHERE condicion\nORDER BY columna1;\n'], ['JOIN', 'SELECT a.columna, b.columna\nFROM tabla_a a\nJOIN tabla_b b ON b.id = a.tabla_b_id;\n'], ['LEFT JOIN (sin coincidencia)', 'SELECT a.*\nFROM tabla_a a\nLEFT JOIN tabla_b b ON b.a_id = a.id\nWHERE b.a_id IS NULL;\n'], ['GROUP BY y HAVING', 'SELECT columna, COUNT(*) AS total\nFROM tabla\nGROUP BY columna\nHAVING COUNT(*) > 1;\n'], ['CASE', "SELECT columna,\n  CASE WHEN valor >= 100 THEN 'Alto'\n       WHEN valor >= 50 THEN 'Medio'\n       ELSE 'Bajo' END AS clase\nFROM tabla;\n"], ['CTE', 'WITH resumen AS (\n  SELECT columna, SUM(valor) AS total\n  FROM tabla\n  GROUP BY columna\n)\nSELECT * FROM resumen\nORDER BY total DESC;\n'], ['Top N por grupo', 'WITH r AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY grupo ORDER BY valor DESC) AS puesto\n  FROM tabla\n)\nSELECT * FROM r WHERE puesto <= 3;\n'], ['LAG y acumulado', 'SELECT fecha, valor,\n  LAG(valor) OVER (ORDER BY fecha) AS anterior,\n  SUM(valor) OVER (ORDER BY fecha) AS acumulado\nFROM tabla;\n'], ['CTE recursiva (calendario)', "WITH RECURSIVE cal(d) AS (\n  SELECT '2026-11-01'\n  UNION ALL\n  SELECT date(d, '+1 day') FROM cal WHERE d < '2026-11-30'\n)\nSELECT d FROM cal;\n"], ['Pivot', "SELECT grupo,\n  SUM(CASE WHEN tipo = 'A' THEN 1 ELSE 0 END) AS a,\n  SUM(CASE WHEN tipo = 'B' THEN 1 ELSE 0 END) AS b\nFROM tabla\nGROUP BY grupo;\n"], ['UPSERT', 'INSERT INTO tabla (id, valor) VALUES (1, 10)\nON CONFLICT (id) DO UPDATE SET valor = excluded.valor;\n'], ['Transacción', 'BEGIN;\n  UPDATE tabla SET columna = 1 WHERE id = 1;\nCOMMIT;  -- o ROLLBACK;\n'], ['Trigger', 'CREATE TRIGGER nombre\nAFTER UPDATE ON tabla\nBEGIN\n  INSERT INTO auditoria VALUES (NEW.id, OLD.valor, NEW.valor);\nEND;\n'], ['CREATE VIEW', 'CREATE VIEW v_nombre AS\nSELECT columna, COUNT(*) AS total\nFROM tabla\nGROUP BY columna;\n'], ['CREATE INDEX', 'CREATE INDEX idx_nombre ON tabla (columna);\n'], ['EXPLAIN QUERY PLAN', 'EXPLAIN QUERY PLAN\nSELECT * FROM tabla WHERE columna = 1;\n']];
+  var TPL = [['Plantillas…', ''], ['SELECT con filtro', 'SELECT columna1, columna2\nFROM tabla\nWHERE condicion\nORDER BY columna1;\n'], ['JOIN', 'SELECT a.columna, b.columna\nFROM tabla_a a\nJOIN tabla_b b ON b.id = a.tabla_b_id;\n'], ['LEFT JOIN (sin coincidencia)', 'SELECT a.*\nFROM tabla_a a\nLEFT JOIN tabla_b b ON b.a_id = a.id\nWHERE b.a_id IS NULL;\n'], ['GROUP BY y HAVING', 'SELECT columna, COUNT(*) AS total\nFROM tabla\nGROUP BY columna\nHAVING COUNT(*) > 1;\n'], ['CASE', "SELECT columna,\n  CASE WHEN valor >= 100 THEN 'Alto'\n       WHEN valor >= 50 THEN 'Medio'\n       ELSE 'Bajo' END AS clase\nFROM tabla;\n"], ['CTE', 'WITH resumen AS (\n  SELECT columna, SUM(valor) AS total\n  FROM tabla\n  GROUP BY columna\n)\nSELECT * FROM resumen\nORDER BY total DESC;\n'], ['Top N por grupo', 'WITH r AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY grupo ORDER BY valor DESC) AS puesto\n  FROM tabla\n)\nSELECT * FROM r WHERE puesto <= 3;\n'], ['LAG y acumulado', 'SELECT fecha, valor,\n  LAG(valor) OVER (ORDER BY fecha) AS anterior,\n  SUM(valor) OVER (ORDER BY fecha) AS acumulado\nFROM tabla;\n'], ['CTE recursiva (calendario)', "WITH RECURSIVE cal(d) AS (\n  SELECT '2026-11-01'\n  UNION ALL\n  SELECT date(d, '+1 day') FROM cal WHERE d < '2026-11-30'\n)\nSELECT d FROM cal;\n"], ['Pivot', "SELECT grupo,\n  SUM(CASE WHEN tipo = 'A' THEN 1 ELSE 0 END) AS a,\n  SUM(CASE WHEN tipo = 'B' THEN 1 ELSE 0 END) AS b\nFROM tabla\nGROUP BY grupo;\n"], ['UPSERT', 'INSERT INTO tabla (id, valor) VALUES (1, 10)\nON CONFLICT (id) DO UPDATE SET valor = excluded.valor;\n'], ['Transacción', 'BEGIN;\n  UPDATE tabla SET columna = 1 WHERE id = 1;\nCOMMIT;  -- o ROLLBACK;\n'], ['Trigger', 'CREATE TRIGGER nombre\nAFTER UPDATE ON tabla\nBEGIN\n  INSERT INTO auditoria VALUES (NEW.id, OLD.valor, NEW.valor);\nEND;\n'], ['CREATE VIEW', 'CREATE VIEW v_nombre AS\nSELECT columna, COUNT(*) AS total\nFROM tabla\nGROUP BY columna;\n'], ['CREATE INDEX', 'CREATE INDEX idx_nombre ON tabla (columna);\n'], ['EXPLAIN QUERY PLAN', 'EXPLAIN QUERY PLAN\nSELECT * FROM tabla WHERE columna = 1;\n'],
+    ['T-SQL: procedimiento', 'CREATE OR ALTER PROCEDURE usp_nombre\n  @parametro INT\nAS\nBEGIN\n  SET NOCOUNT ON;\n\n  SELECT *\n  FROM tabla\n  WHERE columna = @parametro;\nEND;\nGO\n\nEXEC usp_nombre @parametro = 1;\n', 1], ['T-SQL: usuario y permiso', "CREATE USER ana WITHOUT LOGIN;\nGRANT SELECT ON tabla TO ana;\n\nEXECUTE AS USER = 'ana';\nSELECT TOP 5 * FROM tabla;\nREVERT;\n", 1], ['T-SQL: tabla con IDENTITY', 'CREATE TABLE nombre (\n  id INT IDENTITY(1,1) PRIMARY KEY,\n  texto NVARCHAR(100) NOT NULL,\n  creado DATE DEFAULT GETDATE()\n);\n', 1]];
   TPL.forEach(function (t, i) { var o = el('option', '', t[0]); o.value = i; $('tpl').appendChild(o); });
-  $('tpl').addEventListener('change', function () { var i = +this.value; this.value = '0'; if (i) insertText(TPL[i][1], true); });
+  $('tpl').addEventListener('change', function () { var i = +this.value; this.value = '0'; if (i) { if (TPL[i][2] && st.view !== 'retos') setDial('tsql'); insertText(TPL[i][1], true); } });
+
+  /* Dialecto del editor: en Practicar lo decide el reto; en lo demás lo elige la persona */
+  function setDial(d) {
+    dial = d; $('dSqlite').setAttribute('aria-pressed', String(d === 'sqlite')); $('dTsql').setAttribute('aria-pressed', String(d === 'tsql'));
+    $('dSqlite').disabled = $('dTsql').disabled = st.view === 'retos'; $('engSqlite').hidden = d !== 'sqlite'; $('engTsql').hidden = d !== 'tsql';
+  }
+  $('dSqlite').addEventListener('click', function () { setDial('sqlite'); }); $('dTsql').addEventListener('click', function () { setDial('tsql'); });
+  function porDefecto(q) { return st.drafts[q.id] || q.plantilla || ''; }
 
   /* resaltado de SQL */
-  var KW = 'SELECT|FROM|WHERE|AND|OR|NOT|IN|IS|NULL|AS|ON|JOIN|LEFT|RIGHT|INNER|OUTER|CROSS|FULL|GROUP|BY|ORDER|HAVING|LIMIT|OFFSET|DISTINCT|ALL|UNION|INTERSECT|EXCEPT|WITH|CASE|WHEN|THEN|ELSE|END|BETWEEN|LIKE|EXISTS|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|VIEW|INDEX|DROP|ALTER|ADD|COLUMN|PRIMARY|KEY|FOREIGN|REFERENCES|UNIQUE|DEFAULT|INTEGER|TEXT|REAL|ASC|DESC|OVER|PARTITION|ROWS|RANGE|PRECEDING|FOLLOWING|CURRENT|ROW|UNBOUNDED|EXPLAIN|QUERY|PLAN|IF|RECURSIVE|BEGIN|COMMIT|ROLLBACK|TRANSACTION|PRAGMA|CAST|CONFLICT|DO|TRIGGER|AFTER|BEFORE|OF|NEW|OLD|RAISE|ABORT|TOP';
-  var FN = 'COUNT|SUM|AVG|MIN|MAX|ROUND|COALESCE|IFNULL|NULLIF|UPPER|LOWER|TRIM|LTRIM|RTRIM|SUBSTR|SUBSTRING|INSTR|REPLACE|LENGTH|ABS|STRFTIME|DATE|TIME|DATETIME|JULIANDAY|ROW_NUMBER|RANK|DENSE_RANK|NTILE|PERCENT_RANK|LAG|LEAD|FIRST_VALUE|LAST_VALUE|PRINTF|TOTAL|GROUP_CONCAT|STRING_AGG|CONCAT';
+  var KW = 'SELECT|FROM|WHERE|AND|OR|NOT|IN|IS|NULL|AS|ON|JOIN|LEFT|RIGHT|INNER|OUTER|CROSS|FULL|GROUP|BY|ORDER|HAVING|LIMIT|OFFSET|DISTINCT|ALL|UNION|INTERSECT|EXCEPT|WITH|CASE|WHEN|THEN|ELSE|END|BETWEEN|LIKE|EXISTS|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|VIEW|INDEX|DROP|ALTER|ADD|COLUMN|PRIMARY|KEY|FOREIGN|REFERENCES|UNIQUE|DEFAULT|INTEGER|TEXT|REAL|ASC|DESC|OVER|PARTITION|ROWS|RANGE|PRECEDING|FOLLOWING|CURRENT|ROW|UNBOUNDED|EXPLAIN|QUERY|PLAN|IF|RECURSIVE|BEGIN|COMMIT|ROLLBACK|TRANSACTION|PRAGMA|CAST|CONFLICT|DO|TRIGGER|AFTER|BEFORE|OF|NEW|OLD|RAISE|ABORT|TOP|PROCEDURE|PROC|EXEC|EXECUTE|DECLARE|GO|GRANT|DENY|REVOKE|TO|LOGIN|USER|ROLE|MEMBER|FOR|WITHOUT|PASSWORD|REVERT|IDENTITY|CONSTRAINT|CHECK|INT|BIT|DECIMAL|NVARCHAR|VARCHAR|USE|THROW|TRY|CATCH|PRINT|RETURN|NOCOUNT|TRUNCATE|FETCH|NEXT|ONLY';
+  var FN = 'COUNT|SUM|AVG|MIN|MAX|ROUND|COALESCE|IFNULL|NULLIF|UPPER|LOWER|TRIM|LTRIM|RTRIM|SUBSTR|SUBSTRING|INSTR|REPLACE|LENGTH|ABS|STRFTIME|DATE|TIME|DATETIME|JULIANDAY|ROW_NUMBER|RANK|DENSE_RANK|NTILE|PERCENT_RANK|LAG|LEAD|FIRST_VALUE|LAST_VALUE|PRINTF|TOTAL|GROUP_CONCAT|STRING_AGG|CONCAT|GETDATE|DATEDIFF|DATEADD|DATEPART|DATENAME|EOMONTH|YEAR|MONTH|DAY|ISNULL|LEN|CHARINDEX|TRY_CAST|CONVERT|ERROR_MESSAGE';
   var RX = new RegExp("(--[^\\n]*)|('(?:[^']|'')*')|\\b(" + FN + ")(?=\\s*\\()|\\b(" + KW + ")\\b|\\b(\\d+(?:\\.\\d+)?)\\b", 'gi');
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function hi(v) {
@@ -162,6 +172,7 @@
     var k = el('span', 'kick', (blk ? blk.t : '') + ' · Lección ' + (LESSONS.indexOf(id) + 1) + ' de ' + LESSONS.length); c.appendChild(k);
     c.appendChild(el('h3', '', Ls.titulo));
     PG.objetivos(c, COMP[id], Ls, byTopic(id).length);
+    if (Ls.porque) { var pq = el('div', 'porque'); pq.appendChild(el('h4', '', 'Por qué existe y para qué se usa')); Ls.porque.forEach(function (t) { var p = el('p'); p.innerHTML = t; pq.appendChild(p); }); glossify(pq); c.appendChild(pq); }
     var easy = el('div', 'easy'); (Ls.facil || []).forEach(function (t) { var p = el('p'); p.innerHTML = t; easy.appendChild(p); }); glossify(easy); c.appendChild(easy);
     if (Ls.sintaxis) { c.appendChild(el('h4', '', 'La sintaxis')); c.appendChild(codeBlock('syn', Ls.sintaxis)); }
     if (Ls.partes) { c.appendChild(el('h4', '', 'Qué significa cada parte')); var g = el('div', 'parts'); Ls.partes.forEach(function (p) { g.appendChild(el('div', '', p[0])); g.appendChild(el('div', '', p[1])); }); c.appendChild(g); }
@@ -185,7 +196,7 @@
       var eq = el('div', 'equiv'), tabs = el('div', 'tabs'), pre = el('pre');
       var showEq = function (n) { pre.innerHTML = hi(Ls.equiv[n][1]); tabs.querySelectorAll('button').forEach(function (b, j) { b.setAttribute('aria-pressed', String(j === n)); }); };
       Ls.equiv.forEach(function (q, n) { var b = el('button', '', q[0]); b.type = 'button'; b.addEventListener('click', function () { showEq(n); }); tabs.appendChild(b); });
-      eq.appendChild(tabs); eq.appendChild(pre); eq.appendChild(el('p', '', 'Solo de referencia: este laboratorio usa SQLite, que no tiene estas funciones. En una entrevista te pueden pedir cualquiera de estas versiones.'));
+      eq.appendChild(tabs); eq.appendChild(pre); eq.appendChild(el('p', '', Ls.equivNota || 'Solo de referencia: este laboratorio usa SQLite, que no tiene estas funciones. En una entrevista te pueden pedir cualquiera de estas versiones.'));
       showEq(0); c.appendChild(eq);
     }
     if (Ls.errores) { c.appendChild(el('h4', '', 'Errores comunes')); var er = el('div', 'errs'); Ls.errores.forEach(function (x) { var r = el('div', 'err'); r.appendChild(el('div', '', x[0])); r.appendChild(el('div', '', x[1])); er.appendChild(r); }); c.appendChild(er); }
@@ -199,8 +210,9 @@
   }
   function lessonName(id) { return TOP[id] ? TOP[id][1] : LAB.lessons[id].titulo.replace(/:.*/, ''); }
   function tryExample(e) {
-    var go = function () { setEditor(e.sql); run(); $('editor').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    var go = function () { setDial(e.tsql ? 'tsql' : 'sqlite'); setEditor(e.sql); run(); $('editor').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     if (e.db !== st.db) { st.db = e.db; save(); loadDb(true); }
+    else if (e.tsql) { db.close(); db = ENG.makeDb(SQL, st.db); }   // base limpia: el ejemplo se puede repetir
     go(); track('sql_lab_example', { leccion: st.lesson });
   }
   function practiceTopic(t) {
@@ -247,7 +259,7 @@
     });
   }
   function curQ() { var qs = LAB.dbs[st.db].preguntas; for (var i = 0; i < qs.length; i++) if (qs[i].id === st.q) return qs[i]; return list()[0] || qs[0]; }
-  function selectQ(id, silent) { if (!silent) keepDraft(); st.q = id; PG.abrirReto(st, id); save(); hideFb(); shown = {}; stopTimer(); if (st.view === 'retos') setEditor(st.drafts[id] || ''); renderCard(); if (!silent) renderList(); }
+  function selectQ(id, silent) { if (!silent) keepDraft(); st.q = id; PG.abrirReto(st, id); save(); hideFb(); shown = {}; stopTimer(); if (st.view === 'retos') { setDial(curQ().tsql ? 'tsql' : 'sqlite'); setEditor(porDefecto(curQ())); } renderCard(); if (!silent) renderList(); }
 
   /* cronómetro (modo entrevista) */
   function fmtT(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
@@ -270,6 +282,7 @@
     var qs = list(), idx = qs.indexOf(q);
     var meta = el('div', 'qmeta'); meta.appendChild(el('span', 'tag t', TOP[q.topic][1]));
     var lv = LV[q.nivel] || LV['Básico'], lt = el('span', 'tag ' + lv[0]); lt.appendChild(L(lv[1], lv[2])); meta.appendChild(lt);
+    if (q.tsql) meta.appendChild(el('span', 'tag ts', 'T-SQL')); if (q.plantilla) { var tp = el('span', 'tag'); tp.appendChild(L('Completa los ___', 'Fill in the ___')); meta.appendChild(tp); }
     if (st.solved[q.id]) { var ok = el('span', 'tag ok'); ok.appendChild(L('✓ Resuelto', '✓ Solved')); meta.appendChild(ok); }
     if (timer) meta.appendChild(el('span', 'timer', '⏱ ')).appendChild(el('span', '', fmtT(tLeft))).id = 'tmr';
     meta.appendChild(el('span', 'qnum', q.id.toUpperCase() + (idx >= 0 ? ' · ' + (idx + 1) + '/' + qs.length : '')));
@@ -290,7 +303,7 @@
     if (shown.hint && !lock) { var r = el('div', 'reveal hint'); r.appendChild(el('b', '', 'Pista')); r.appendChild(el('div', '', q.pista)); c.appendChild(r); }
     if (shown.sol && !lock) {
       var s = el('div', 'reveal'); s.appendChild(el('b', '', 'Solución')); s.appendChild(codeBlock('', pretty(q.expected || q.solution)));
-      var use = btn('', 'Copiar al editor', 'Copy to editor', function () { setEditor(pretty(q.expected || q.solution) + (q.expected ? ';' : '')); keepDraft(); ed.focus(); }); use.style.marginTop = '10px';
+      var use = btn('', 'Copiar al editor', 'Copy to editor', function () { setEditor(pretty(q.expected || q.solution) + (q.expected && !/;\s*$/.test(q.expected) ? ';' : '')); keepDraft(); ed.focus(); }); use.style.marginTop = '10px';
       s.appendChild(use);
       var bx = btn('', '🧩 Explícame línea por línea', '🧩 Explain line by line', function () { shown.exp = !shown.exp; renderCard(); if (shown.exp) track('sql_lab_explain', { reto: q.id }); }); bx.style.marginTop = '10px'; bx.style.marginLeft = '8px';
       s.appendChild(bx); if (shown.exp) s.appendChild(explainBox(q.expected || q.solution)); c.appendChild(s);
@@ -321,11 +334,12 @@
       pk.addEventListener('click', function () { try { var x = db.exec('SELECT * FROM "' + n + '" LIMIT 10'); if (x.length) { renderTable(x[0]); $('status').textContent = n + ' · 10 filas'; } } catch (e) {} });
       d.appendChild(pk); box.appendChild(d);
     });
+    if (db.__ts) Object.keys(db.__ts.procs).forEach(function (n) { var d = el('div', 'tb proc'); d.appendChild(el('span', '', n)); d.appendChild(el('small', '', 'procedimiento')); box.appendChild(d); });
   }
 
   /* resultados */
   function friendly(m) {
-    if (/near "TOP"/i.test(m)) return 'SQLite usa LIMIT en lugar de TOP. Ejemplo: SELECT ... LIMIT 5;';
+    if (/near "TOP"/i.test(m)) return 'SQLite usa LIMIT en lugar de TOP. Ejemplo: SELECT ... LIMIT 5; Si quieres escribir como en SQL Server, cambia el editor a T-SQL.';
     if (/no such table/i.test(m)) return 'Esa tabla no existe. Revisa los nombres en el panel Tablas.';
     if (/no such column/i.test(m)) return 'Esa columna no existe. Revisa los nombres en el panel Tablas (y los alias).';
     if (/FOREIGN KEY/i.test(m)) return 'Las llaves foráneas están activas: borra primero las filas hijas y luego las filas padre.';
@@ -350,6 +364,7 @@
   function run() {
     if (!db) return; var sql = ed.value; hideFb();
     if (!sql.trim()) { msg('err', 'No hay nada que ejecutar', 'Escribe una consulta en el editor.'); return; }
+    if (dial === 'tsql') return runT(sql);
     var t0 = performance.now();
     try {
       var res = db.exec(sql), ms = Math.round(performance.now() - t0), last = ENG.lastResult(res);
@@ -357,6 +372,22 @@
       else { msg('', 'Listo', 'Se ejecutó sin errores. Filas afectadas por la última sentencia: ' + db.getRowsModified() + '.'); $('status').textContent = ms + ' ms'; }
       renderSchema();
     } catch (e) { try { db.exec('ROLLBACK'); } catch (x) {} msg('err', 'Error de SQL', friendly(e.message), e.message); $('status').textContent = 'Error'; }
+  }
+  /* Ejecuta T-SQL: muestra los mensajes (como la pestaña Mensajes de SSMS) y el último resultado */
+  function mensajes(ms) { if (!ms.length) return; var b = el('div', 'msgs'); b.appendChild(el('b', '', 'Mensajes')); ms.forEach(function (m) { b.appendChild(el('div', '', m)); }); $('res').insertBefore(b, $('res').firstChild); }
+  function runT(sql) {
+    var t0 = performance.now();
+    try {
+      var r = TS.ejecutar(db, sql), ms = Math.round(performance.now() - t0), last = r.res[r.res.length - 1], u = TS.estado(db).como;
+      if (last) { renderTable(last); $('status').textContent = last.values.length.toLocaleString('es-DO') + ' fila(s) · ' + ms + ' ms' + (r.res.length > 1 ? ' · se muestra el último de ' + r.res.length + ' resultados' : ''); }
+      else { msg('', 'Listo', 'Se ejecutó sin errores.'); $('status').textContent = ms + ' ms'; }
+      mensajes(r.msgs); if (u) mensajes(['Sigues actuando como ' + u + '. Escribe REVERT; para volver a administrador.']);
+    } catch (e) {
+      try { db.exec('ROLLBACK'); } catch (x) {}
+      var eraU = TS.estado(db).como; TS.estado(db).como = null;
+      msg('err', 'Error de T-SQL', e.message); mensajes((e.msgs || []).concat(eraU ? ['Volviste a tu cuenta de administrador para que puedas seguir probando.'] : [])); $('status').textContent = 'Error';
+    }
+    renderSchema();
   }
   function hideFb() { var f = $('fb'); f.className = 'fb'; clear(f); }
   function fb(ok, title, text) { var f = $('fb'); clear(f); f.className = 'fb on ' + (ok ? 'good' : 'bad'); f.appendChild(el('strong', '', title)); f.appendChild(el('div', '', text)); }
@@ -371,7 +402,7 @@
       var first = !st.solved[q.id]; st.solved[q.id] = true; stopTimer(); save(); renderDbs(); renderList(); renderPath(); renderCard();
       fb(true, (first ? '¡Reto resuelto! 🎉' : 'Correcto otra vez') + (spent !== null ? ' en ' + fmtT(spent) : ''), r.msg);
     } else fb(false, 'Todavía no', r.msg);
-    if (q.expected) { try { var x = db.exec(sql), l = ENG.lastResult(x); if (l) { renderTable(l); $('status').textContent = l.values.length + ' fila(s)'; } } catch (e) {} }
+    if (q.expected) { try { var x = q.tsql ? TS.ejecutar(db, sql).res : db.exec(sql), l = ENG.lastResult(x); if (l) { renderTable(l); $('status').textContent = l.values.length + ' fila(s)'; } } catch (e) {} }
   }
   function keepDraft() { if (st.view === 'retos') { var q = curQ(); if (q) { if (ed.value) st.drafts[q.id] = ed.value; else delete st.drafts[q.id]; save(); } } else if (st.view === 'libre') libre[st.db] = ed.value; }
 
@@ -384,8 +415,9 @@
     $('lessonCard').style.display = v === 'learn' ? '' : 'none'; $('qcard').style.display = v === 'learn' ? 'none' : '';
     $('btnVerify').style.display = v === 'retos' ? '' : 'none';
     renderPath();
+    if (v !== 'retos') setDial(v === 'learn' && LAB.lessons[st.lesson] && LAB.lessons[st.lesson].ejemplos ? (LAB.lessons[st.lesson].ejemplos[0].tsql ? 'tsql' : 'sqlite') : dial);
     if (v === 'learn') { renderLesson(); if (!ed.value) setEditor('-- Pulsa "Probar" en un ejemplo de la lección,\n-- o escribe tu propia consulta y presiona Ctrl + Enter.\n'); }
-    else if (v === 'retos') { renderFilters(); renderList(); setEditor(st.drafts[curQ().id] || ''); renderCard(); }
+    else if (v === 'retos') { renderFilters(); renderList(); setDial(curQ().tsql ? 'tsql' : 'sqlite'); setEditor(porDefecto(curQ())); renderCard(); }
     else {
       if (libre[st.db] === undefined) { var t = db.exec("SELECT name FROM sqlite_master WHERE type='table' ORDER BY rowid LIMIT 1"); libre[st.db] = '-- Modo libre: escribe lo que quieras.\nSELECT *\nFROM ' + (t.length ? t[0].values[0][0] : 'tabla') + '\nLIMIT 10;\n'; }
       setEditor(libre[st.db]); renderCard();

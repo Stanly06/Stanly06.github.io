@@ -7,16 +7,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laboratorio de SQL · Stanly Fernández</title>
-<meta name="description" content="Practica SQL en vivo en tu navegador: 210 retos verificados y 29 lecciones sobre 7 bases de datos (béisbol MLB, supermercado, e-commerce, clínica, banco, recursos humanos y planta de acero), organizados en 15 temas.">
+<meta name="description" content="Practica SQL en vivo en tu navegador: 269 retos verificados y 47 lecciones sobre 7 bases de datos: béisbol MLB, supermercado, e-commerce, clínica, banco, recursos humanos y planta de acero. Incluye un bloque de SQL Server con T-SQL.">
 <meta property="og:title" content="Laboratorio de SQL · Stanly Fernández">
-<meta property="og:description" content="Aprende SQL de cero a entrevista técnica: 29 lecciones y 210 retos verificados al instante sobre 7 bases de datos de escenarios reales. Corre en tu navegador.">
+<meta property="og:description" content="Aprende SQL de cero a entrevista técnica: 47 lecciones y 269 retos verificados al instante sobre 7 bases de datos de escenarios reales. Corre en tu navegador.">
 <meta property="og:image" content="https://stanly06.github.io/img/sql-lab.webp">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308090B'/%3E%3Cellipse cx='16' cy='9' rx='9' ry='3.5' fill='none' stroke='%2319D3C5' stroke-width='2.2'/%3E%3Cpath d='M7 9v14c0 2 4 3.5 9 3.5s9-1.5 9-3.5V9M7 16c0 2 4 3.5 9 3.5s9-1.5 9-3.5' fill='none' stroke='%2319D3C5' stroke-width='2.2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ui/estilos.css?v=20261219e">
+<link rel="stylesheet" href="ui/estilos.css?v=20261222a">
 </head>
 <body>
 <header class="bar">
@@ -35,12 +35,12 @@
   <div>
     <span class="kick"><span data-l="es">De cero a entrevista técnica · Data Analysis y Data Engineering</span><span data-l="en">From zero to technical interview · Data Analysis &amp; Data Engineering</span></span>
     <h1><span data-l="es">Laboratorio de <em>SQL</em></span><span data-l="en"><em>SQL</em> Lab</span></h1>
-    <p><span data-l="es">Aprende cada tema explicado fácil, pruébalo al momento y practica con retos que se verifican solos sobre 7 bases de datos de ejemplo con cientos de miles de filas. Desde tu primer SELECT hasta funciones de ventana, modelado dimensional, MERGE, CDC y los retos clásicos de las pruebas técnicas para Data Engineer. No necesitas instalar nada.</span><span data-l="en">Learn each topic in plain language, try it instantly and practice with self-checking challenges on 7 sample databases. From your first SELECT to window functions, incremental loads and classic technical-interview problems. Nothing to install. Lessons and challenges are in Spanish.</span></p>
+    <p><span data-l="es">Aprende cada tema explicado fácil, pruébalo al momento y practica con retos que se verifican solos sobre 7 bases de datos de ejemplo con cientos de miles de filas. Desde tu primer SELECT hasta funciones de ventana, SQL Server con T-SQL, modelado dimensional, MERGE, CDC y los retos clásicos de las pruebas técnicas para Data Engineer. No necesitas instalar nada.</span><span data-l="en">Learn each topic in plain language, try it instantly and practice with self-checking challenges on 7 sample databases. From your first SELECT to window functions, SQL Server with T-SQL, incremental loads and classic technical-interview problems. Nothing to install. Lessons and challenges are in Spanish.</span></p>
   </div>
   <div class="stats">
-    <div class="stat"><b id="sRetos">210</b><span data-l="es">retos</span><span data-l="en">challenges</span></div>
+    <div class="stat"><b id="sRetos">269</b><span data-l="es">retos</span><span data-l="en">challenges</span></div>
     <div class="stat"><b id="sPct">0%</b><span data-l="es">tu avance</span><span data-l="en">progress</span></div>
-    <div class="stat"><b id="sTopics">26</b><span data-l="es">lecciones</span><span data-l="en">lessons</span></div>
+    <div class="stat"><b id="sTopics">47</b><span data-l="es">lecciones</span><span data-l="en">lessons</span></div>
     <div class="stat"><b id="sDone">0</b><span data-l="es">resueltos</span><span data-l="en">solved</span></div>
   </div>
 </section>
@@ -73,6 +73,7 @@
     <section class="card">
       <div class="edhead">
         <h2><span data-l="es">Editor</span><span data-l="en">Editor</span></h2>
+        <div class="dial" role="group" aria-label="Dialecto de SQL"><button type="button" id="dSqlite" aria-pressed="true">SQLite</button><button type="button" id="dTsql" aria-pressed="false">T-SQL</button></div>
         <select class="tpl" id="tpl" aria-label="Plantillas"></select>
       </div>
       <div class="ed"><div class="gut" id="gut">1</div><pre id="hl" aria-hidden="true"></pre><textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor de SQL"></textarea></div>
@@ -98,8 +99,14 @@
       <p class="note"><span data-l="es">Clic en una columna para escribirla en el editor.</span><span data-l="en">Click a column to type it into the editor.</span></p>
     </section>
     <section class="card engine">
-      <span data-l="es">Motor: <b>SQLite</b> (sql.js). Usa <b>LIMIT</b> en lugar de TOP, <b>strftime</b> para fechas y <b>||</b> para unir texto. Los datos son de ejemplo.</span>
-      <span data-l="en">Engine: <b>SQLite</b> (sql.js). Use <b>LIMIT</b> instead of TOP, <b>strftime</b> for dates and <b>||</b> to join text. Sample data.</span>
+      <div id="engSqlite">
+        <span data-l="es">Motor: <b>SQLite</b> (sql.js). Usa <b>LIMIT</b> en lugar de TOP, <b>strftime</b> para fechas y <b>||</b> para unir texto. Los datos son de ejemplo.</span>
+        <span data-l="en">Engine: <b>SQLite</b> (sql.js). Use <b>LIMIT</b> instead of TOP, <b>strftime</b> for dates and <b>||</b> to join text. Sample data.</span>
+      </div>
+      <div id="engTsql" hidden>
+        <span data-l="es">Modo <b>T-SQL</b>: escribes como en SQL Server y un intérprete propio lo ejecuta sobre SQLite. Cubre lo que enseñan las lecciones, no todo SQL Server. Hay una diferencia al comparar textos: aquí Santiago y santiago son distintos; en SQL Server normalmente son iguales. <b>GETDATE()</b> siempre devuelve 2026-12-15.</span>
+        <span data-l="en"><b>T-SQL</b> mode: write as in SQL Server and a custom interpreter runs it on SQLite. It covers what the lessons teach, not all of SQL Server. Text comparison is case-sensitive here, unlike the usual SQL Server default. <b>GETDATE()</b> always returns 2026-12-15.</span>
+      </div>
     </section>
   </aside>
 </main>
@@ -129,15 +136,18 @@
 <script src="retos/senior.js?v=20261215a"></script>
 <script src="lecciones/senior.js?v=20261215a"></script>
 <script src="lecciones/glosario.js?v=20261215a"></script>
+<script src="retos/sqlserver.js?v=20261222a"></script>
+<script src="lecciones/sqlserver.js?v=20261222a"></script>
 <script src="lecciones/banco-entrevista.js?v=20261219e"></script>
-<script src="lecciones/comprobacion.js?v=20261219e"></script>
+<script src="lecciones/comprobacion.js?v=20261222a"></script>
 <script src="ui/progreso.js?v=20261219a"></script>
 <script src="ui/tabla.js?v=20261219b"></script>
 <script src="ui/simulador.js?v=20261219e"></script>
 <!-- 3. Motor de verificación y explicador -->
-<script src="motor/motor.js?v=20261215a"></script>
-<script src="motor/explicar.js?v=20261215a"></script>
+<script src="motor/tsql.js?v=20261222a"></script>
+<script src="motor/motor.js?v=20261222a"></script>
+<script src="motor/explicar.js?v=20261222a"></script>
 <!-- 4. Interfaz -->
-<script src="ui/app.js?v=20261219e"></script>
+<script src="ui/app.js?v=20261222a"></script>
 </body>
 </html>

@@ -46,6 +46,7 @@
     const user = crearBase(SQL, clave);
     const ref = crearBase(SQL, clave);
     try {
+      if (reto.tsql) return root.LABTSQL.verificar(user, ref, reto, sqlUsuario);
       let res;
       try { res = user.exec(sqlUsuario); } catch (e) { return { ok: false, msg: 'Error de SQL: ' + e.message }; }
       if (reto.expected) {

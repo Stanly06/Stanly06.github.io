@@ -129,6 +129,24 @@
       ['¿Cuándo subir del nivel semi-senior al senior en el simulador?', ['Después del primer intento', 'Cuando superes 85% dos veces seguidas', 'Nunca'], 1, 'Dos resultados seguidos muestran que no fue suerte.']] },
     preguntas30: { obj: ['Responder las preguntas más frecuentes de Data Engineer y Data Analyst con respuesta, porqué y ejemplo.', 'Contar tu experiencia con estructura (STAR) y evitar los errores típicos.'], q: [
       ['¿Qué significa que un pipeline sea idempotente?', ['Que corre muy rápido', 'Que correrlo varias veces con la misma entrada deja el mismo resultado', 'Que nunca falla'], 1, 'Se logra con MERGE por llave, deduplicación y reemplazo de particiones.'],
-      ['Las ventas cayeron 20% esta semana. ¿Qué revisas primero?', ['Que el dato esté completo (carga, días faltantes, definiciones)', 'La competencia', 'Bajar los precios'], 0, 'Primero confirmas que la caída es real; luego descompones y segmentas.']] }
+      ['Las ventas cayeron 20% esta semana. ¿Qué revisas primero?', ['Que el dato esté completo (carga, días faltantes, definiciones)', 'La competencia', 'Bajar los precios'], 0, 'Primero confirmas que la caída es real; luego descompones y segmentas.']] },
+    ssms: { obj: ['Distinguir SQL, SQL Server y SSMS.', 'Encontrar cualquier tabla o columna usando el catálogo.'], q: [
+      ['¿Cuál es la diferencia entre SQL Server y SSMS?', ['Son lo mismo', 'SQL Server guarda los datos; SSMS es la ventana para trabajar con él', 'SSMS es la versión de pago'], 1, 'SQL Server es el motor. SSMS es la aplicación con la que te conectas y escribes consultas.'],
+      ['Necesitas saber qué tablas tienen la columna cliente_id. ¿Dónde buscas?', ['INFORMATION_SCHEMA.COLUMNS', 'Abriendo cada tabla', 'INFORMATION_SCHEMA.TABLES'], 0, 'COLUMNS tiene una fila por columna de toda la base, con el nombre de su tabla.']] },
+    tsql: { obj: ['Traducir una consulta de otro motor a T-SQL.', 'Calcular con fechas y evitar la trampa de la división entera.'], q: [
+      ['En SQL Server, ¿cuánto da SELECT 7 / 2?', ['3.5', '3', '4'], 1, 'Los dos son enteros, así que descarta los decimales. Con 7 * 1.0 / 2 da 3.5.'],
+      ['¿Cómo pides los 10 salarios más altos en T-SQL?', ['SELECT salario ... ORDER BY salario DESC LIMIT 10', 'SELECT TOP 10 salario ... ORDER BY salario DESC', 'SELECT salario ... WHERE TOP = 10'], 1, 'TOP va justo después de SELECT y necesita ORDER BY para tener sentido.']] },
+    tablasms: { obj: ['Crear tablas que rechacen datos malos.', 'Cambiar una tabla con datos sin romperla.'], q: [
+      ['Quieres que email sea NOT NULL, pero hay clientes sin correo. ¿Qué haces primero?', ['ALTER COLUMN directamente', 'Llenar los NULL con un UPDATE', 'Borrar la tabla'], 1, 'Mientras existan NULL, SQL Server rechaza el cambio.'],
+      ['¿Qué hace IDENTITY(1,1)?', ['Numera las filas automáticamente desde 1', 'Obliga a escribir un número único', 'Cifra la columna'], 0, 'Empieza en 1 y sube de 1 en 1. No se escribe en el INSERT.']] },
+    fulljoin: { obj: ['Elegir entre LEFT, RIGHT, FULL y CROSS JOIN.', 'Conciliar dos fuentes y clasificar las diferencias.'], q: [
+      ['Quieres ver qué facturas están en el sistema A, cuáles en el B y cuáles en ambos. ¿Qué usas?', ['INNER JOIN', 'FULL JOIN', 'CROSS JOIN'], 1, 'FULL JOIN conserva las filas de los dos lados, tengan pareja o no.'],
+      ['Un CROSS JOIN entre 12 meses y 25 tiendas devuelve...', ['37 filas', '25 filas', '300 filas'], 2, 'Combina todo con todo: 12 por 25 son 300.']] },
+    procs: { obj: ['Decidir cuándo usar una vista y cuándo un procedimiento.', 'Crear un procedimiento con parámetros y validaciones.'], q: [
+      ['¿Qué pasa si escribes CREATE PROCEDURE y su EXEC sin GO en medio?', ['Se ejecuta igual', 'El EXEC queda guardado dentro del procedimiento', 'SQL Server agrega el GO solo'], 1, 'Todo lo que sigue en el lote forma parte del procedimiento.'],
+      ['¿Dónde va la validación de los parámetros?', ['Al principio, antes de cambiar datos', 'Al final', 'No hace falta'], 0, 'Si validas después del UPDATE, el dato malo ya quedó guardado.']] },
+    seguridad: { obj: ['Explicar la diferencia entre login, usuario, rol y permiso.', 'Dar solo el acceso necesario y probarlo.'], q: [
+      ['Eva es miembro de db_datareader y tiene DENY SELECT en empleados. ¿Puede leer empleados?', ['Sí, por el rol', 'No, porque DENY gana', 'Depende del orden en que se escribieron'], 1, 'DENY siempre gana sobre GRANT, venga de donde venga.'],
+      ['¿Qué falta si alguien tiene login pero no entra a la base?', ['Un usuario asociado a ese login', 'Otra contraseña', 'Reiniciar el servidor'], 0, 'El login abre el servidor. Para entrar a la base necesita un USER.']] }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8,8 +8,8 @@ Plataforma para aprender SQL desde cero hasta el nivel de una entrevista técnic
 
 | | |
 |---|---|
-| Lecciones | 37, en 7 bloques: Empieza aquí, Fundamentos, Intermedio, Análisis avanzado, Data Engineering, Data Engineering senior y Entrevista técnica |
-| Retos | 239, que se verifican solos |
+| Lecciones | 47, en 8 bloques: Empieza aquí, Fundamentos, Intermedio, Análisis avanzado, Data Engineering, SQL Server en la práctica, Data Engineering senior y Entrevista técnica |
+| Retos | 269, que se verifican solos (30 en T-SQL) |
 | Bases de datos | 7, con cientos de miles de filas y "suciedad" realista (nulos, duplicados, formatos mezclados) |
 | Ayudas | Explicación línea por línea, glosario con definiciones al pasar el mouse, equivalencias con Databricks, Snowflake y SQL Server, modo entrevista con cronómetro y guía rápida |
 
@@ -32,7 +32,7 @@ Todos los datos son sintéticos. Se generan en el navegador con una semilla fija
 ## Cómo se mide el aprendizaje
 
 - **Objetivos por lección:** "Al terminar podrás…", tiempo estimado de lectura, ejemplos y retos de esa lección.
-- **Comprueba que entendiste:** 2 preguntas de opción múltiple al final de cada una de las 37 lecciones, con la explicación de cada respuesta.
+- **Comprueba que entendiste:** 2 preguntas de opción múltiple al final de cada una de las 47 lecciones, con la explicación de cada respuesta.
 - **Estado de cada lección:** Nuevo, En curso o Dominado (leída + comprobación aprobada + todos sus retos resueltos).
 - **Puntos:** leer = 1, aprobar la comprobación = 1, cada reto resuelto = 1. El porcentaje sale por lección, por bloque y total.
 - **Métricas:** intentos por reto, % resuelto al primer intento, pistas y soluciones vistas, tiempo típico por reto, días de práctica, racha y actividad de los últimos 28 días.
@@ -52,20 +52,23 @@ sql-lab/
 │   ├── mlb-super-ecom-clinica.js
 │   ├── avanzados.js        Nulos, EXISTS, ventanas, pivot, recursivas, UPSERT, triggers…
 │   ├── entrevista.js       Problemas clásicos de pruebas técnicas
-│   └── senior.js           Modelado, SCD, MERGE/CDC, planes, pruebas, lakehouse, pipelines
+│   ├── senior.js           Modelado, SCD, MERGE/CDC, planes, pruebas, lakehouse, pipelines
+│   └── sqlserver.js        Retos en T-SQL: catálogo, dialecto, tablas, joins, procedimientos y permisos
 ├── lecciones/
 │   ├── lecciones.js        Fundamentos a Data Engineering
 │   ├── senior.js           Bloque senior y diseño de sistemas
+│   ├── sqlserver.js        Bloque SQL Server en la práctica
 │   └── glosario.js
 ├── motor/
 │   ├── sql-wasm.js/.wasm   SQLite en WebAssembly
+│   ├── tsql.js             Intérprete de T-SQL
 │   ├── motor.js            Crea cada base una vez, la clona y verifica respuestas
 │   └── explicar.js         Explicación línea por línea (reglas, sin IA)
 ├── ui/
 │   ├── app.js              Interfaz: Aprender, Practicar y Libre
 │   └── estilos.css
 └── pruebas/
-    └── probar-todo.js      Prueba automática de los 239 retos y todos los ejemplos
+    └── probar-todo.js      Prueba automática de los 269 retos y todos los ejemplos
 ```
 
 ## Cómo se verifica un reto
@@ -74,6 +77,16 @@ sql-lab/
 - **Retos que modifican datos** (INSERT, MERGE, SCD, índices): la solución oficial se aplica en una copia de referencia y se comparan las tablas. Los retos de MERGE ejecutan tu script **dos veces** para comprobar que es idempotente. Los de índices leen `EXPLAIN QUERY PLAN`.
 
 Para que sea rápido con muchos datos, cada base se construye una sola vez (entre 0.1 y 0.6 segundos), se guarda en memoria como bytes y se clona en unos 2 ms cada vez que hace falta una copia limpia.
+
+## SQL Server en el navegador
+
+El bloque de SQL Server se escribe en **T-SQL**. Como SQL Server no corre en un navegador, `motor/tsql.js` hace de intérprete:
+
+- Traduce a SQLite lo que cambia de nombre: TOP, GETDATE, DATEDIFF, LEN, ISNULL, IDENTITY, ALTER COLUMN y más.
+- Ejecuta procedimientos con parámetros, variables, IF, THROW y TRY/CATCH, y respeta los lotes separados por GO.
+- Simula logins, usuarios, roles, GRANT, DENY y REVOKE, y los hace cumplir con EXECUTE AS USER.
+
+Límites: cubre lo que enseñan las lecciones, no todo SQL Server. No hay MERGE, funciones propias, triggers de T-SQL ni planes de ejecución de SQL Server. La comparación de textos distingue mayúsculas y SQLite no obliga a respetar el tipo ni el largo de cada columna. GETDATE() devuelve siempre 2026-12-15.
 
 ## Pruebas
 

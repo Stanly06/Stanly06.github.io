@@ -437,3 +437,15 @@ th:last-child,td:last-child{border-right:0}
 .sim-btn{padding:5px 12px;font-size:13px}
 .sim-btn.fin{border-color:var(--bad);color:var(--bad)}
 body.sim-on{padding-bottom:80px}
+
+/* Bloque SQL Server: selector de dialecto, "por qué" y mensajes */
+.dial{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.dial button{border:0;background:none;color:var(--muted);font:500 12px var(--f-m);padding:7px 11px;cursor:pointer}
+.dial button[aria-pressed="true"]{background:var(--sea);color:var(--ink);font-weight:700}
+.dial button:disabled{cursor:default}
+.tag.ts{color:var(--mango);border-color:color-mix(in srgb,var(--mango) 45%,transparent)}
+.porque{border-left:3px solid var(--mango);padding:2px 0 2px 16px;margin:14px 0 18px}
+.porque h4{margin:0 0 6px}.porque p{margin:0 0 8px}.porque p:last-child{margin:0}
+.msgs{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.msgs b{display:block;color:var(--bone);margin-bottom:4px}
+.tb.proc{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;font:500 13px var(--f-m)}.tb.proc small{color:var(--muted)}
